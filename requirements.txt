@@ -1,3 +1,2 @@
 numpy
 faiss-cpu
-typing-extensions

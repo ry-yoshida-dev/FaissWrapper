@@ -7,7 +7,7 @@ resolution-markers = [
 ]
 
 [options]
-exclude-newer = "2026-12-15T02:42:42.052523Z"
+exclude-newer = "2026-12-15T03:32:23.410673Z"
 exclude-newer-span = "P7D"
 
 [[package]]
@@ -134,7 +134,6 @@ dependencies = [
     { name = "array-type" },
     { name = "faiss-cpu" },
     { name = "numpy" },
-    { name = "typing-extensions" },
 ]
 
 [package.dev-dependencies]
@@ -150,7 +149,6 @@ requires-dist = [
     { name = "array-type", git = "https://github.com/ry-yoshida-dev/ArrayType.git?rev=9000dfb88da405c2bff976895afdfff6a76096b4" },
     { name = "faiss-cpu", specifier = ">=1.15.1" },
     { name = "numpy", specifier = ">=2.2" },
-    { name = "typing-extensions", specifier = ">=4.4" },
 ]
 
 [package.metadata.requires-dev]
