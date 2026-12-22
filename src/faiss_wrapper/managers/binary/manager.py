@@ -3,9 +3,9 @@ from __future__ import annotations
 from abc import ABC
 from collections.abc import Callable
 from dataclasses import dataclass
+from typing import override
 
 import faiss
-from typing_extensions import override
 
 from ...dtype import FaissDType
 from ...manager import FaissManager

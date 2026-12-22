@@ -6,9 +6,10 @@ import warnings
 from dataclasses import dataclass
 
 import numpy as np
+from array_type import FloatArray, IntegerArray
 from numpy.typing import NDArray
 
-from ..types import IndexArray, SearchResultArrays, ValueArray
+from ..types import SearchResultArrays
 from .utils import NeighborSorter
 
 
@@ -23,17 +24,17 @@ class FaissResult:
 
     Parameters
     ----------
-    values : ValueArray
+    values : FloatArray
         The values of the nearest neighbors - distances for distance metrics,
         similarities for similarity metrics. Shape ``(k,)``.
-    indices : IndexArray
+    indices : IntegerArray
         The indices of the nearest neighbors. Shape ``(k,)``.
     is_larger_nearer : bool
         Whether a larger value means a nearer neighbor.
     """
 
-    values: ValueArray
-    indices: IndexArray
+    values: FloatArray
+    indices: IntegerArray
     is_larger_nearer: bool
 
     def __post_init__(self) -> None:
@@ -54,17 +55,17 @@ class FaissResult:
 
     @staticmethod
     def _normalize_to_row(
-        values: ValueArray,
-        indices: IndexArray,
+        values: FloatArray,
+        indices: IntegerArray,
     ) -> SearchResultArrays:
         """
         Ensure values and indices are 1-D arrays.
 
         Parameters
         ----------
-        values : ValueArray
+        values : FloatArray
             Neighbor values with shape ``(k,)`` or ``(1, k)``.
-        indices : IndexArray
+        indices : IntegerArray
             Neighbor indices aligned with ``values``.
 
         Returns
@@ -204,8 +205,8 @@ class FaissResult:
         mask: NDArray[np.bool_] = (
             self.values >= value if self.is_larger_nearer else self.values <= value
         )
-        output_values: ValueArray = self.values[mask]
-        output_indices: IndexArray = self.indices[mask]
+        output_values: FloatArray = self.values[mask]
+        output_indices: IntegerArray = self.indices[mask]
         if output_values.size == 0:
             warnings.warn(
                 "No neighbors found within the value threshold.", stacklevel=2

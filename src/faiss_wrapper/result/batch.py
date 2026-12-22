@@ -5,8 +5,9 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 import numpy as np
+from array_type import FloatArray, IntegerArray
 
-from ..types import IndexArray, SearchResultArrays, ValueArray
+from ..types import SearchResultArrays
 from .single import FaissResult
 from .utils import NeighborSorter
 
@@ -22,16 +23,16 @@ class FaissResults:
 
     Parameters
     ----------
-    values : ValueArray
+    values : FloatArray
         The values of the nearest neighbors. Shape ``(n_queries, k)``.
-    indices : IndexArray
+    indices : IntegerArray
         The indices of the nearest neighbors. Shape ``(n_queries, k)``.
     is_larger_nearer : bool
         Whether a larger value means a nearer neighbor.
     """
 
-    values: ValueArray
-    indices: IndexArray
+    values: FloatArray
+    indices: IntegerArray
     is_larger_nearer: bool
 
     def __post_init__(self) -> None:
@@ -52,17 +53,17 @@ class FaissResults:
 
     @staticmethod
     def _normalize_to_batch(
-        values: ValueArray,
-        indices: IndexArray,
+        values: FloatArray,
+        indices: IntegerArray,
     ) -> SearchResultArrays:
         """
         Ensure values and indices are 2-D batch arrays.
 
         Parameters
         ----------
-        values : ValueArray
+        values : FloatArray
             Neighbor values with shape ``(k,)`` or ``(n_queries, k)``.
-        indices : IndexArray
+        indices : IntegerArray
             Neighbor indices aligned with ``values``.
 
         Returns
@@ -127,13 +128,13 @@ class FaissResults:
         )
 
     @property
-    def nearest_values(self) -> ValueArray:
+    def nearest_values(self) -> FloatArray:
         """
         Return the nearest neighbor's value for each query.
 
         Returns
         -------
-        ValueArray
+        FloatArray
             Per-query nearest values. Shape ``(n_queries,)``.
         """
         return self.values[:, 0]

@@ -3,7 +3,7 @@ from __future__ import annotations
 from abc import ABC, abstractmethod
 from collections.abc import Callable
 from dataclasses import dataclass, field
-from typing import Generic, TypeVar, cast
+from typing import cast
 
 import faiss
 
@@ -13,12 +13,11 @@ from .metric import FaissMetric
 from .result import FaissResult, FaissResults
 from .types import SearchResultArrays, VectorArray
 
-VectorArrayT = TypeVar("VectorArrayT", bound=VectorArray)
-IndexT = TypeVar("IndexT", bound=faiss.Index | faiss.IndexBinary)
-
 
 @dataclass
-class FaissManager(ABC, Generic[VectorArrayT, IndexT]):
+class FaissManager[VectorArrayT: VectorArray, IndexT: faiss.Index | faiss.IndexBinary](
+    ABC
+):
     """
     Abstract manager for Faiss. Subclass per search method (flat, ivf, ivfpq).
 

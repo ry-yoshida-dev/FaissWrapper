@@ -8,7 +8,7 @@ Python wrapper around [FAISS](https://github.com/facebookresearch/faiss).
 
 | Component | Description |
 | --------- | ----------- |
-| [`types.py`](types.py) | NumPy array type aliases for vectors, values, and indices. |
+| [`types.py`](types.py) | NumPy dtype and vector array type aliases, and the search result pair. |
 | [`manager.py`](manager.py) | Abstract index API shared by all concrete managers. |
 | [`dtype.py`](dtype.py) | Vector data types (float, binary) and the methods each supports. |
 | [`parameter.py`](parameter.py) | `FaissParameter`: validated dtype / method / metric combination that selects a manager class. |

@@ -1,3 +1,5 @@
+from array_type import FloatArray, IntegerArray
+
 from .dtype import FaissDType
 from .manager import FaissManager
 from .managers import (
@@ -18,13 +20,7 @@ from .method import FaissSearchMethod
 from .metric import FaissMetric
 from .parameter import FaissParameter
 from .result import FaissResult, FaissResults
-from .types import (
-    BinaryVectorArray,
-    FloatVectorArray,
-    IndexArray,
-    ValueArray,
-    VectorArray,
-)
+from .types import BinaryVectorArray, FloatVectorArray, VectorArray
 
 __all__ = [
     # Core
@@ -32,8 +28,8 @@ __all__ = [
     "BinaryVectorArray",
     "FaissDType",
     "FloatVectorArray",
-    "IndexArray",
-    "ValueArray",
+    "IntegerArray",
+    "FloatArray",
     "VectorArray",
     "FaissSearchMethod",
     "FaissMetric",
