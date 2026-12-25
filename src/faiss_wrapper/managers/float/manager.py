@@ -3,14 +3,14 @@ from __future__ import annotations
 from abc import ABC
 from collections.abc import Callable
 from dataclasses import dataclass
-from typing import override
+from typing import cast, override
 
 import faiss
 
 from ...dtype import FaissDType
 from ...manager import FaissManager
 from ...result import FaissResult, FaissResults
-from ...types import FloatVectorArray
+from ...types import FloatVectorArray, SearchResultArrays
 
 
 @dataclass
@@ -32,6 +32,19 @@ class FaissFloatManager(FaissManager[FloatVectorArray, faiss.Index], ABC):
         Validate the parameters of the manager.
         """
         super()._validate_parameters()
+
+    @override
+    def _add_to_index(self, vectors: FloatVectorArray) -> None:
+        # The Faiss stubs overload on torch.Tensor, which is unknown without torch installed.
+        self.index.add(vectors)  # pyright: ignore[reportUnknownMemberType]
+
+    @override
+    def _search_index(self, vectors: FloatVectorArray, k: int) -> SearchResultArrays:
+        # The Faiss stubs overload on torch.Tensor, which is unknown without torch installed.
+        return cast(
+            SearchResultArrays,
+            self.index.search(vectors, k),  # pyright: ignore[reportUnknownMemberType]
+        )
 
     @override
     def add(self, vectors: FloatVectorArray) -> None:
