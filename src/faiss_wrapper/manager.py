@@ -87,6 +87,40 @@ class FaissManager[VectorArrayT: VectorArray, IndexT: faiss.Index | faiss.IndexB
         IndexT: The built Faiss index.
         """
 
+    @abstractmethod
+    def _add_to_index(self, vectors: VectorArrayT) -> None:
+        """
+        Pass the vectors to the Faiss index.
+
+        Override in each dtype family, where the vector array type and the index
+        type are both concrete and known to match.
+
+        Parameters
+        ----------
+        vectors: VectorArrayT
+            The vectors to add to the index.
+        """
+
+    @abstractmethod
+    def _search_index(self, vectors: VectorArrayT, k: int) -> SearchResultArrays:
+        """
+        Query the Faiss index with a batch of vectors.
+
+        Override in each dtype family, for the same reason as ``_add_to_index``.
+
+        Parameters
+        ----------
+        vectors: VectorArrayT
+            Query vectors with shape ``(n_query, dimension)``.
+        k: int
+            The number of nearest neighbors to return per query.
+
+        Returns
+        -------
+        SearchResultArrays
+            Values and indices, each with shape ``(n_query, k)``.
+        """
+
     def add(self, vectors: VectorArrayT) -> None:
         """
         Add vectors to the index.
@@ -96,8 +130,7 @@ class FaissManager[VectorArrayT: VectorArray, IndexT: faiss.Index | faiss.IndexB
         vectors: VectorArrayT
             The vectors to add to the index.
         """
-        # The Faiss stubs overload on torch.Tensor, which is unknown without torch installed.
-        self.index.add(vectors)  # pyright: ignore[reportUnknownMemberType]
+        self._add_to_index(vectors)
 
     def search_batch(self, vectors: VectorArrayT, k: int = 10) -> FaissResults:
         """
@@ -125,11 +158,7 @@ class FaissManager[VectorArrayT: VectorArray, IndexT: faiss.Index | faiss.IndexB
             raise ValueError(
                 f"vectors must be 2-D with shape (n_query, dimension). Got ndim={vectors.ndim}. Use search_single for a single query vector."
             )
-        # The Faiss stubs overload on torch.Tensor, which is unknown without torch installed.
-        values, indices = cast(
-            SearchResultArrays,
-            self.index.search(vectors, k),  # pyright: ignore[reportUnknownMemberType]
-        )
+        values, indices = self._search_index(vectors, k)
         return FaissResults(
             values=values,
             indices=indices,
