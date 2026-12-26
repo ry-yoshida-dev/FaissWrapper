@@ -205,3 +205,39 @@ def test_save_and_load_reject_path_without_faiss_extension(tmp_path: Path) -> No
         index.save(str(tmp_path / "index.bin"))
     with pytest.raises(ValueError, match=".faiss"):
         _ = BinaryIndex.load(str(tmp_path / "index.bin"))
+
+
+@pytest.mark.parametrize(
+    "config",
+    [
+        FloatIndexMethodConfig(FloatIndexMethod.FLAT),
+        BinaryIndexMethodConfig(BinaryIndexMethod.FLAT),
+    ],
+    ids=["float", "binary"],
+)
+class TestGpuAvailability:
+    def test_unset_flag_follows_the_available_gpus(
+        self,
+        config: FloatIndexMethodConfig | BinaryIndexMethodConfig,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        for gpu_count in (0, 1):
+            monkeypatch.setattr("faiss.get_num_gpus", lambda count=gpu_count: count)
+            index = config.build_index(dimension=BINARY_BIT_COUNT)
+            assert index.is_gpu_enabled is (gpu_count > 0)
+
+    def test_required_gpu_must_be_available(
+        self,
+        config: FloatIndexMethodConfig | BinaryIndexMethodConfig,
+        monkeypatch: pytest.MonkeyPatch,
+        tmp_path: Path,
+    ) -> None:
+        path = str(tmp_path / "index.faiss")
+        index = config.build_index(dimension=BINARY_BIT_COUNT, is_gpu_enabled=False)
+        assert index.is_gpu_enabled is False
+        index.save(path)
+        monkeypatch.setattr("faiss.get_num_gpus", lambda: 0)
+        with pytest.raises(ValueError, match="GPU is not available"):
+            _ = config.build_index(dimension=BINARY_BIT_COUNT, is_gpu_enabled=True)
+        with pytest.raises(ValueError, match="GPU is not available"):
+            _ = type(index).load(path, is_gpu_enabled=True)

@@ -28,9 +28,24 @@ class Index[VectorArrayT: VectorArray, FaissIndexT: faiss.Index | faiss.IndexBin
     ----------
     index : FaissIndexT
         The wrapped Faiss index.
+    is_gpu_enabled : bool | None
+        Whether a GPU must be available. True raises when there is none, and None
+        becomes whether there is one. The index itself always runs on the CPU.
     """
 
     index: FaissIndexT
+    is_gpu_enabled: bool | None = None
+
+    def __post_init__(self) -> None:
+        if self.is_gpu_enabled is not None:
+            ParameterValidator.require_booleans(is_gpu_enabled=self.is_gpu_enabled)
+        gpu_count: int = faiss.get_num_gpus()
+        if self.is_gpu_enabled and gpu_count == 0:
+            raise ValueError(
+                "GPU is not available. Please set is_gpu_enabled to False or None."
+            )
+        if self.is_gpu_enabled is None:
+            self.is_gpu_enabled = gpu_count > 0
 
     @property
     def dimension(self) -> int:

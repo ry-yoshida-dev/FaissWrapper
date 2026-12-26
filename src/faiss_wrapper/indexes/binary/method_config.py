@@ -57,7 +57,9 @@ class BinaryIndexMethodConfig:
             BinaryIndexParameters.type_of(self.method), self.parameters
         )
 
-    def build_index(self, dimension: int) -> BinaryIndex:
+    def build_index(
+        self, dimension: int, is_gpu_enabled: bool | None = None
+    ) -> BinaryIndex:
         """
         Build an empty index of the method for vectors of a bit count.
 
@@ -65,10 +67,12 @@ class BinaryIndexMethodConfig:
         ----------
         dimension : int
             The number of bits per vector, a multiple of 8.
+        is_gpu_enabled : bool | None
+            Whether a GPU must be available; see ``Index``.
 
         Returns
         -------
         BinaryIndex
             The empty index.
         """
-        return self.build_parameters().build_index(dimension)
+        return self.build_parameters().build_index(dimension, is_gpu_enabled)

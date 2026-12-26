@@ -51,7 +51,9 @@ class FloatIndexParameters(ABC):
         """
         return FloatIndexParameters._types[method]
 
-    def build_index(self, dimension: int) -> FloatIndex:
+    def build_index(
+        self, dimension: int, is_gpu_enabled: bool | None = None
+    ) -> FloatIndex:
         """
         Build an empty index for vectors of a dimension.
 
@@ -59,6 +61,8 @@ class FloatIndexParameters(ABC):
         ----------
         dimension : int
             The number of components per vector.
+        is_gpu_enabled : bool | None
+            Whether a GPU must be available; see ``Index``.
 
         Returns
         -------
@@ -68,12 +72,15 @@ class FloatIndexParameters(ABC):
         Raises
         ------
         ValueError
-            If ``dimension`` is not positive or does not suit the parameters.
+            If ``dimension`` is not positive or does not suit the parameters,
+            or a GPU is required and there is none.
         """
         ParameterValidator.require_integers(dimension=dimension)
         if dimension <= 0:
             raise ValueError(f"dimension must be greater than 0. Got {dimension}.")
-        return FloatIndex(index=self._build_faiss_index(dimension))
+        return FloatIndex(
+            index=self._build_faiss_index(dimension), is_gpu_enabled=is_gpu_enabled
+        )
 
     @abstractmethod
     def _build_faiss_index(self, dimension: int) -> faiss.Index:

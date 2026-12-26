@@ -51,7 +51,9 @@ class BinaryIndexParameters(ABC):
         """
         return BinaryIndexParameters._types[method]
 
-    def build_index(self, dimension: int) -> BinaryIndex:
+    def build_index(
+        self, dimension: int, is_gpu_enabled: bool | None = None
+    ) -> BinaryIndex:
         """
         Build an empty index for vectors of a bit count.
 
@@ -59,6 +61,8 @@ class BinaryIndexParameters(ABC):
         ----------
         dimension : int
             The number of bits per vector, a multiple of 8.
+        is_gpu_enabled : bool | None
+            Whether a GPU must be available; see ``Index``.
 
         Returns
         -------
@@ -69,14 +73,16 @@ class BinaryIndexParameters(ABC):
         ------
         ValueError
             If ``dimension`` is not a positive multiple of 8 or does not suit
-            the parameters.
+            the parameters, or a GPU is required and there is none.
         """
         ParameterValidator.require_integers(dimension=dimension)
         if dimension <= 0 or dimension % 8 != 0:
             raise ValueError(
                 f"dimension (bits per vector) must be a positive multiple of 8. Got {dimension}."
             )
-        return BinaryIndex(index=self._build_faiss_index(dimension))
+        return BinaryIndex(
+            index=self._build_faiss_index(dimension), is_gpu_enabled=is_gpu_enabled
+        )
 
     @abstractmethod
     def _build_faiss_index(self, dimension: int) -> faiss.IndexBinary:

@@ -57,7 +57,9 @@ class FloatIndexMethodConfig:
             FloatIndexParameters.type_of(self.method), self.parameters
         )
 
-    def build_index(self, dimension: int) -> FloatIndex:
+    def build_index(
+        self, dimension: int, is_gpu_enabled: bool | None = None
+    ) -> FloatIndex:
         """
         Build an empty index of the method for vectors of a dimension.
 
@@ -65,10 +67,12 @@ class FloatIndexMethodConfig:
         ----------
         dimension : int
             The number of components per vector.
+        is_gpu_enabled : bool | None
+            Whether a GPU must be available; see ``Index``.
 
         Returns
         -------
         FloatIndex
             The empty index.
         """
-        return self.build_parameters().build_index(dimension)
+        return self.build_parameters().build_index(dimension, is_gpu_enabled)

@@ -23,13 +23,17 @@ class BinaryIndex(Index[BinaryVectorArray, faiss.IndexBinary]):
     ----------
     index : faiss.IndexBinary
         The wrapped Faiss index.
+    is_gpu_enabled : bool | None
+        Whether a GPU must be available; see ``Index``.
     """
 
+    @override
     def __post_init__(self) -> None:
+        super().__post_init__()
         ParameterValidator.require_instances(faiss.IndexBinary, index=self.index)
 
     @classmethod
-    def load(cls, path: str) -> BinaryIndex:
+    def load(cls, path: str, is_gpu_enabled: bool | None = None) -> BinaryIndex:
         """
         Read an index from a file written by ``save``.
 
@@ -37,6 +41,8 @@ class BinaryIndex(Index[BinaryVectorArray, faiss.IndexBinary]):
         ----------
         path : str
             The path of the file. Must end with ``.faiss``.
+        is_gpu_enabled : bool | None
+            Whether a GPU must be available; see ``Index``.
 
         Returns
         -------
@@ -46,10 +52,11 @@ class BinaryIndex(Index[BinaryVectorArray, faiss.IndexBinary]):
         Raises
         ------
         ValueError
-            If ``path`` does not end with ``.faiss``.
+            If ``path`` does not end with ``.faiss``, or a GPU is required and
+            there is none.
         """
         cls.validate_path(path)
-        return cls(index=faiss.read_index_binary(path))
+        return cls(index=faiss.read_index_binary(path), is_gpu_enabled=is_gpu_enabled)
 
     @property
     @override

@@ -2,7 +2,7 @@
 
 ## Overview
 
-FaissWrapper provides a typed interface for [FAISS](https://github.com/facebookresearch/faiss) similarity search. Each index method has a parameter dataclass, buildable from a Hydra YAML section of `method` + `parameters` through [DataclassInitializer](https://github.com/ry-yoshida-dev/DataclassInitializer) or DictConfigHandler, with a packaged preset of its defaults in [config/](src/faiss_wrapper/config/README.md). The parameters build an empty index for a dimension; the index adds, searches, saves, and loads vectors, and returns neighbors sorted nearest-first. GPU indexes are not supported.
+FaissWrapper provides a typed interface for [FAISS](https://github.com/facebookresearch/faiss) similarity search. Each index method has a parameter dataclass, buildable from a Hydra YAML section of `method` + `parameters` through [DataclassInitializer](https://github.com/ry-yoshida-dev/DataclassInitializer) or DictConfigHandler, with a packaged preset of its defaults in [config/](src/faiss_wrapper/config/README.md). The parameters build an empty index for a dimension; the index adds, searches, saves, and loads vectors, and returns neighbors sorted nearest-first. Indexes always run on the CPU; `is_gpu_enabled` only checks whether a GPU is available.
 
 | Family | Method | Metrics | Description |
 | ------ | ------ | ------- | ----------- |

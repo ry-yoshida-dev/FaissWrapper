@@ -22,13 +22,17 @@ class FloatIndex(Index[FloatVectorArray, faiss.Index]):
     ----------
     index : faiss.Index
         The wrapped Faiss index.
+    is_gpu_enabled : bool | None
+        Whether a GPU must be available; see ``Index``.
     """
 
+    @override
     def __post_init__(self) -> None:
+        super().__post_init__()
         ParameterValidator.require_instances(faiss.Index, index=self.index)
 
     @classmethod
-    def load(cls, path: str) -> FloatIndex:
+    def load(cls, path: str, is_gpu_enabled: bool | None = None) -> FloatIndex:
         """
         Read an index from a file written by ``save``.
 
@@ -36,6 +40,8 @@ class FloatIndex(Index[FloatVectorArray, faiss.Index]):
         ----------
         path : str
             The path of the file. Must end with ``.faiss``.
+        is_gpu_enabled : bool | None
+            Whether a GPU must be available; see ``Index``.
 
         Returns
         -------
@@ -45,10 +51,11 @@ class FloatIndex(Index[FloatVectorArray, faiss.Index]):
         Raises
         ------
         ValueError
-            If ``path`` does not end with ``.faiss``.
+            If ``path`` does not end with ``.faiss``, or a GPU is required and
+            there is none.
         """
         cls.validate_path(path)
-        return cls(index=faiss.read_index(path))
+        return cls(index=faiss.read_index(path), is_gpu_enabled=is_gpu_enabled)
 
     @property
     @override
