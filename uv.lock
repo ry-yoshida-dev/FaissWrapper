@@ -7,7 +7,7 @@ resolution-markers = [
 ]
 
 [options]
-exclude-newer = "2026-12-19T12:11:20.848324Z"
+exclude-newer = "2026-12-19T12:11:21.019144Z"
 exclude-newer-span = "P7D"
 
 [options.exclude-newer-package]
@@ -135,7 +135,7 @@ wheels = [
 
 [[package]]
 name = "faiss-wrapper"
-version = "0.0.1"
+version = "0.0.2"
 source = { editable = "." }
 dependencies = [
     { name = "array-type" },
