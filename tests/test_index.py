@@ -1,0 +1,207 @@
+"""Add, search, save, and load for every index method, plus input validation."""
+
+from pathlib import Path
+
+import numpy as np
+import pytest
+
+from faiss_wrapper import (
+    BinaryFlatParameters,
+    BinaryIndex,
+    BinaryIndexMethod,
+    BinaryIndexMethodConfig,
+    BinaryVectorArray,
+    FloatFlatParameters,
+    FloatIndex,
+    FloatIndexMethod,
+    FloatIndexMethodConfig,
+    FloatIVFPQParameters,
+    FloatMetric,
+    FloatVectorArray,
+)
+
+DATABASE_SIZE = 10_000
+QUERY_COUNT = 2
+FLOAT_DIMENSION = 32
+BINARY_BIT_COUNT = 256
+NEIGHBOR_COUNT = 2
+
+METRIC_METHODS = [
+    FloatIndexMethod.FLAT,
+    FloatIndexMethod.IVF,
+    FloatIndexMethod.HNSW,
+]
+
+
+def create_float_vectors(row_count: int, seed: int) -> FloatVectorArray:
+    rng = np.random.default_rng(seed)
+    return rng.random((row_count, FLOAT_DIMENSION), dtype=np.float32)
+
+
+def create_binary_vectors(row_count: int, seed: int) -> BinaryVectorArray:
+    rng = np.random.default_rng(seed)
+    return rng.integers(0, 256, size=(row_count, BINARY_BIT_COUNT // 8), dtype=np.uint8)
+
+
+def float_configs() -> list[FloatIndexMethodConfig]:
+    configs = [
+        FloatIndexMethodConfig(method, {"metric": metric})
+        for method in METRIC_METHODS
+        for metric in FloatMetric
+    ]
+    configs += [
+        FloatIndexMethodConfig(FloatIndexMethod.IVFPQ, {"metric": metric})
+        for metric in (FloatMetric.L2, FloatMetric.INNER_PRODUCT)
+    ]
+    configs.append(FloatIndexMethodConfig(FloatIndexMethod.LSH))
+    return configs
+
+
+def config_id(config: FloatIndexMethodConfig | BinaryIndexMethodConfig) -> str:
+    metric = config.parameters.get("metric")
+    suffix = f"-{metric.value}" if isinstance(metric, FloatMetric) else ""
+    return f"{config.method.value}{suffix}"
+
+
+@pytest.mark.parametrize("config", float_configs(), ids=config_id)
+def test_float_index_round_trip(config: FloatIndexMethodConfig, tmp_path: Path) -> None:
+    index = config.build_index(dimension=FLOAT_DIMENSION)
+    database = create_float_vectors(DATABASE_SIZE, seed=42)
+    queries = create_float_vectors(QUERY_COUNT, seed=43)
+
+    index.add(database)
+    results = index.search_batch(queries, k=NEIGHBOR_COUNT)
+    result = index.search_single(queries[0:1].reshape(-1), k=NEIGHBOR_COUNT)
+
+    assert index.size == DATABASE_SIZE
+    assert results.values.shape == (QUERY_COUNT, NEIGHBOR_COUNT)
+    assert results.indices.shape == (QUERY_COUNT, NEIGHBOR_COUNT)
+    assert len(result) == NEIGHBOR_COUNT
+
+    path = tmp_path / "index.faiss"
+    index.save(str(path))
+    reloaded = FloatIndex.load(str(path))
+    assert reloaded.is_larger_nearer == index.is_larger_nearer
+    np.testing.assert_array_equal(
+        reloaded.search_batch(queries, k=NEIGHBOR_COUNT).indices, results.indices
+    )
+
+
+@pytest.mark.parametrize(
+    "config",
+    [BinaryIndexMethodConfig(method) for method in BinaryIndexMethod],
+    ids=config_id,
+)
+def test_binary_index_round_trip(
+    config: BinaryIndexMethodConfig, tmp_path: Path
+) -> None:
+    index = config.build_index(dimension=BINARY_BIT_COUNT)
+    database = create_binary_vectors(DATABASE_SIZE, seed=42)
+    queries = create_binary_vectors(QUERY_COUNT, seed=43)
+
+    index.add(database)
+    results = index.search_batch(queries, k=NEIGHBOR_COUNT)
+    result = index.search_single(queries[0:1].reshape(-1), k=NEIGHBOR_COUNT)
+
+    assert index.dimension == BINARY_BIT_COUNT
+    assert index.vector_width == BINARY_BIT_COUNT // 8
+    assert not index.is_larger_nearer
+    assert results.values.shape == (QUERY_COUNT, NEIGHBOR_COUNT)
+    assert len(result) == NEIGHBOR_COUNT
+
+    path = tmp_path / "index.faiss"
+    index.save(str(path))
+    reloaded = BinaryIndex.load(str(path))
+    np.testing.assert_array_equal(
+        reloaded.search_batch(queries, k=NEIGHBOR_COUNT).indices, results.indices
+    )
+
+
+def test_flat_l2_search_finds_exact_match() -> None:
+    index = FloatFlatParameters().build_index(dimension=FLOAT_DIMENSION)
+    database = create_float_vectors(100, seed=0)
+    index.add(database)
+
+    result = index.search_single(database[7:8].reshape(-1), k=3)
+
+    assert result.nearest_index == 7
+    assert result.nearest_value == pytest.approx(0.0)
+
+
+def test_inner_product_results_are_largest_first() -> None:
+    index = FloatFlatParameters(metric=FloatMetric.INNER_PRODUCT).build_index(
+        dimension=FLOAT_DIMENSION
+    )
+    index.add(create_float_vectors(100, seed=0))
+
+    result = index.search_single(create_float_vectors(1, seed=1).reshape(-1), k=5)
+
+    assert index.is_larger_nearer
+    assert np.all(np.diff(result.values) <= 0)
+
+
+def test_binary_flat_search_finds_exact_match() -> None:
+    index = BinaryFlatParameters().build_index(dimension=BINARY_BIT_COUNT)
+    database = create_binary_vectors(100, seed=0)
+    index.add(database)
+
+    result = index.search_single(database[11:12].reshape(-1), k=1)
+
+    assert result.nearest_index == 11
+    assert result.nearest_value == 0
+
+
+@pytest.mark.parametrize("dimension", [0, -8])
+def test_non_positive_dimension_is_rejected(dimension: int) -> None:
+    with pytest.raises(ValueError, match="dimension"):
+        _ = FloatFlatParameters().build_index(dimension=dimension)
+
+
+def test_binary_dimension_must_be_a_multiple_of_eight() -> None:
+    with pytest.raises(ValueError, match="multiple of 8"):
+        _ = BinaryFlatParameters().build_index(dimension=12)
+
+
+def test_ivfpq_dimension_must_divide_by_subquantizers() -> None:
+    with pytest.raises(ValueError, match="divisible"):
+        _ = FloatIVFPQParameters(subquantizer_count=5).build_index(dimension=32)
+
+
+def test_hash_bits_must_fit_the_dimension() -> None:
+    with pytest.raises(ValueError, match="cannot exceed"):
+        _ = BinaryIndexMethodConfig(
+            BinaryIndexMethod.MULTI_HASH, {"table_count": 4, "hash_bit_count": 4}
+        ).build_index(dimension=8)
+
+
+def test_search_batch_rejects_single_vector() -> None:
+    index = FloatFlatParameters().build_index(dimension=FLOAT_DIMENSION)
+    with pytest.raises(ValueError, match="search_single"):
+        _ = index.search_batch(create_float_vectors(1, seed=0).reshape(-1))
+
+
+def test_search_single_rejects_batch() -> None:
+    index = FloatFlatParameters().build_index(dimension=FLOAT_DIMENSION)
+    with pytest.raises(ValueError, match="search_batch"):
+        _ = index.search_single(create_float_vectors(2, seed=0))
+
+
+def test_add_rejects_wrong_dimension() -> None:
+    index = FloatFlatParameters().build_index(dimension=FLOAT_DIMENSION)
+    with pytest.raises(ValueError, match="shape"):
+        index.add(np.zeros((3, FLOAT_DIMENSION + 1), dtype=np.float32))
+
+
+def test_search_rejects_non_positive_k() -> None:
+    index = FloatFlatParameters().build_index(dimension=FLOAT_DIMENSION)
+    index.add(create_float_vectors(10, seed=0))
+    with pytest.raises(ValueError, match="k must be"):
+        _ = index.search_batch(create_float_vectors(1, seed=0), k=0)
+
+
+def test_save_and_load_reject_path_without_faiss_extension(tmp_path: Path) -> None:
+    index = FloatFlatParameters().build_index(dimension=FLOAT_DIMENSION)
+    with pytest.raises(ValueError, match=".faiss"):
+        index.save(str(tmp_path / "index.bin"))
+    with pytest.raises(ValueError, match=".faiss"):
+        _ = BinaryIndex.load(str(tmp_path / "index.bin"))

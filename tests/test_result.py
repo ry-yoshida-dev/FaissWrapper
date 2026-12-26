@@ -1,13 +1,13 @@
-"""Tests for FaissResult and FaissResults: sorting, slicing, and validation."""
+"""Tests for SearchResult and BatchSearchResult: sorting, slicing, and validation."""
 
 import numpy as np
 import pytest
 
-from faiss_wrapper import FaissResult, FaissResults
+from faiss_wrapper import BatchSearchResult, SearchResult
 
 
 def test_result_sorts_distances_ascending() -> None:
-    result = FaissResult(
+    result = SearchResult(
         values=np.array([3.0, 1.0, 2.0], dtype=np.float32),
         indices=np.array([30, 10, 20], dtype=np.int64),
         is_larger_nearer=False,
@@ -20,7 +20,7 @@ def test_result_sorts_distances_ascending() -> None:
 
 
 def test_result_sorts_similarities_descending() -> None:
-    result = FaissResult(
+    result = SearchResult(
         values=np.array([0.1, 0.9, 0.5], dtype=np.float32),
         indices=np.array([1, 9, 5], dtype=np.int64),
         is_larger_nearer=True,
@@ -30,7 +30,7 @@ def test_result_sorts_similarities_descending() -> None:
 
 
 def test_result_flattens_single_row() -> None:
-    result = FaissResult(
+    result = SearchResult(
         values=np.array([[2.0, 1.0]], dtype=np.float32),
         indices=np.array([[2, 1]], dtype=np.int64),
         is_larger_nearer=False,
@@ -42,7 +42,7 @@ def test_result_flattens_single_row() -> None:
 
 def test_result_rejects_mismatched_shapes() -> None:
     with pytest.raises(ValueError, match="same shape"):
-        _ = FaissResult(
+        _ = SearchResult(
             values=np.array([1.0, 2.0], dtype=np.float32),
             indices=np.array([1], dtype=np.int64),
             is_larger_nearer=False,
@@ -50,7 +50,7 @@ def test_result_rejects_mismatched_shapes() -> None:
 
 
 def test_result_top_k_and_bounds() -> None:
-    result = FaissResult(
+    result = SearchResult(
         values=np.array([1.0, 2.0, 3.0], dtype=np.float32),
         indices=np.array([1, 2, 3], dtype=np.int64),
         is_larger_nearer=False,
@@ -64,7 +64,7 @@ def test_result_top_k_and_bounds() -> None:
 
 
 def test_result_filter_by_value() -> None:
-    result = FaissResult(
+    result = SearchResult(
         values=np.array([1.0, 2.0, 3.0], dtype=np.float32),
         indices=np.array([1, 2, 3], dtype=np.int64),
         is_larger_nearer=False,
@@ -77,7 +77,7 @@ def test_result_filter_by_value() -> None:
 
 
 def test_results_sort_each_row_and_index_rows() -> None:
-    results = FaissResults(
+    results = BatchSearchResult(
         values=np.array([[2.0, 1.0], [5.0, 4.0]], dtype=np.float32),
         indices=np.array([[2, 1], [5, 4]], dtype=np.int64),
         is_larger_nearer=False,
@@ -92,13 +92,38 @@ def test_results_sort_each_row_and_index_rows() -> None:
 
 
 def test_results_from_result_round_trip() -> None:
-    result = FaissResult(
+    result = SearchResult(
         values=np.array([1.0, 2.0], dtype=np.float32),
         indices=np.array([1, 2], dtype=np.int64),
         is_larger_nearer=False,
     )
 
-    results = FaissResults.from_result(result)
+    results = BatchSearchResult.from_result(result)
 
     assert len(results) == 1
     np.testing.assert_array_equal(results[0].indices, result.indices)
+
+
+def test_results_top_k_returns_batch_result() -> None:
+    results = BatchSearchResult(
+        values=np.array([[3.0, 1.0, 2.0]], dtype=np.float32),
+        indices=np.array([[3, 1, 2]], dtype=np.int64),
+        is_larger_nearer=False,
+    )
+
+    top = results.top_k_neighbors(2)
+
+    assert isinstance(top, BatchSearchResult)
+    np.testing.assert_array_equal(top.indices, [[1, 2]])
+    np.testing.assert_array_equal(results.nearest_indices, [1])
+    with pytest.raises(ValueError):
+        _ = results.top_k_neighbors(4)
+
+
+def test_results_reject_three_dimensional_arrays() -> None:
+    with pytest.raises(ValueError, match="1-D or 2-D"):
+        _ = BatchSearchResult(
+            values=np.zeros((1, 1, 1), dtype=np.float32),
+            indices=np.zeros((1, 1, 1), dtype=np.int64),
+            is_larger_nearer=False,
+        )

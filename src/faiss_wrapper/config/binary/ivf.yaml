@@ -1,0 +1,4 @@
+method: IVF
+parameters:
+  cluster_count: 100
+  probe_count: 1

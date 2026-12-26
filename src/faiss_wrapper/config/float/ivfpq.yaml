@@ -1,0 +1,7 @@
+method: IVFPQ
+parameters:
+  metric: l2
+  cluster_count: 100
+  subquantizer_count: 8
+  bits_per_subquantizer: 8
+  probe_count: 10

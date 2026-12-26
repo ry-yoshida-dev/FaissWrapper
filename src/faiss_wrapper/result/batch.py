@@ -1,32 +1,30 @@
-"""Batch Faiss search results."""
-
 from __future__ import annotations
 
 from dataclasses import dataclass
 
 import numpy as np
 from array_type import FloatArray, IntegerArray
+from parameter_validator import ParameterValidator
 
-from ..types import SearchResultArrays
-from .single import FaissResult
-from .utils import NeighborSorter
+from .neighbor_sorter import NeighborSorter
+from .single import SearchResult
 
 
 @dataclass
-class FaissResults:
+class BatchSearchResult:
     """
-    Search results for one or more query vectors.
+    Search results for a batch of query vectors.
 
-    Neighbors are sorted nearest-first in ``__post_init__`` so that the
-    nearest neighbor appears at the front of each result row (see
-    ``FaissMetric.is_larger_nearer``).
+    Neighbors are sorted nearest-first within each query row on construction.
 
-    Parameters
+    Attributes
     ----------
     values : FloatArray
-        The values of the nearest neighbors. Shape ``(n_queries, k)``.
+        The values of the nearest neighbors. Shape ``(n_queries, k)``; a
+        ``(k,)`` array is treated as a single query.
     indices : IntegerArray
-        The indices of the nearest neighbors. Shape ``(n_queries, k)``.
+        The indices of the nearest neighbors, aligned with ``values``. Faiss
+        returns ``-1`` where fewer than ``k`` neighbors exist.
     is_larger_nearer : bool
         Whether a larger value means a nearer neighbor.
     """
@@ -37,56 +35,30 @@ class FaissResults:
 
     def __post_init__(self) -> None:
         """
-        Normalize to 2-D, validate arrays, and sort neighbors nearest-first.
-        """
-        self.values, self.indices = self._normalize_to_batch(
-            self.values,
-            self.indices,
-        )
-        sorted_values, sorted_indices = NeighborSorter.sort_batch(
-            self.values,
-            self.indices,
-            is_larger_nearer=self.is_larger_nearer,
-        )
-        self.values = sorted_values
-        self.indices = sorted_indices
-
-    @staticmethod
-    def _normalize_to_batch(
-        values: FloatArray,
-        indices: IntegerArray,
-    ) -> SearchResultArrays:
-        """
-        Ensure values and indices are 2-D batch arrays.
-
-        Parameters
-        ----------
-        values : FloatArray
-            Neighbor values with shape ``(k,)`` or ``(n_queries, k)``.
-        indices : IntegerArray
-            Neighbor indices aligned with ``values``.
-
-        Returns
-        -------
-        SearchResultArrays
-            Batch arrays with shape ``(n_queries, k)``.
+        Expand a single row, validate the arrays, and sort neighbors nearest-first.
 
         Raises
         ------
         ValueError
-            If shapes do not match or ndim is invalid.
+            If the shapes differ, or the arrays are neither 1-D nor 2-D.
         """
-        if values.shape != indices.shape:
+        ParameterValidator.require_booleans(is_larger_nearer=self.is_larger_nearer)
+        if self.values.shape != self.indices.shape:
             raise ValueError(
-                f"values and indices must have the same shape. Got {values.shape} and {indices.shape}."
+                f"values and indices must have the same shape. Got {self.values.shape} and {self.indices.shape}."
             )
-        if values.ndim == 1:
-            return values.reshape(1, -1), indices.reshape(1, -1)
-        if values.ndim == 2:
-            return values, indices
-        raise ValueError(
-            f"values and indices must be 1-D or 2-D. Got ndim={values.ndim}."
+        if self.values.ndim == 1:
+            self.values = self.values.reshape(1, -1)
+            self.indices = self.indices.reshape(1, -1)
+        elif self.values.ndim != 2:
+            raise ValueError(
+                f"values and indices must be 1-D or 2-D. Got ndim={self.values.ndim}."
+            )
+        order: IntegerArray = NeighborSorter.order_of(
+            self.values, is_larger_nearer=self.is_larger_nearer
         )
+        self.values = np.take_along_axis(self.values, order, axis=1)
+        self.indices = np.take_along_axis(self.indices, order, axis=1)
 
     def __len__(self) -> int:
         """
@@ -112,20 +84,16 @@ class FaissResults:
         return np.size(self.values, 1)
 
     @property
-    def nearest_neighbors(self) -> FaissResults:
+    def nearest_neighbors(self) -> BatchSearchResult:
         """
-        Return the nearest neighbor for each query.
+        Return the nearest neighbor of each query.
 
         Returns
         -------
-        FaissResults
+        BatchSearchResult
             Values and indices with shape ``(n_queries, 1)``.
         """
-        return FaissResults(
-            values=self.values[:, :1],
-            indices=self.indices[:, :1],
-            is_larger_nearer=self.is_larger_nearer,
-        )
+        return self.top_k_neighbors(1)
 
     @property
     def nearest_values(self) -> FloatArray:
@@ -139,9 +107,21 @@ class FaissResults:
         """
         return self.values[:, 0]
 
-    def top_k_neighbors(self, k: int) -> SearchResultArrays:
+    @property
+    def nearest_indices(self) -> IntegerArray:
         """
-        Return the first ``k`` neighbors from the sorted result.
+        Return the nearest neighbor's index for each query.
+
+        Returns
+        -------
+        IntegerArray
+            Per-query nearest indices. Shape ``(n_queries,)``.
+        """
+        return self.indices[:, 0]
+
+    def top_k_neighbors(self, k: int) -> BatchSearchResult:
+        """
+        Return the first ``k`` neighbors of each query from the sorted result.
 
         Parameters
         ----------
@@ -150,7 +130,7 @@ class FaissResults:
 
         Returns
         -------
-        SearchResultArrays
+        BatchSearchResult
             Values and indices with shape ``(n_queries, k)``.
 
         Raises
@@ -158,6 +138,7 @@ class FaissResults:
         ValueError
             If ``k`` is not in ``(0, neighbor_count]``.
         """
+        ParameterValidator.require_integers(k=k)
         if k <= 0:
             raise ValueError("k must be greater than 0.")
         neighbor_count: int = self.neighbor_count
@@ -165,42 +146,46 @@ class FaissResults:
             raise ValueError(
                 f"k must be less than or equal to the number of neighbors. Got {k} and {neighbor_count}."
             )
-        return self.values[:, :k], self.indices[:, :k]
+        return BatchSearchResult(
+            values=self.values[:, :k],
+            indices=self.indices[:, :k],
+            is_larger_nearer=self.is_larger_nearer,
+        )
 
-    def __getitem__(self, index: int) -> FaissResult:
+    def __getitem__(self, index: int) -> SearchResult:
         """
-        Return the search result for a single query row.
+        Return the search result of a single query row.
 
         Parameters
         ----------
         index : int
-            Zero-based query index.
+            Zero-based query index; negative values count from the end.
 
         Returns
         -------
-        FaissResult
+        SearchResult
             Values and indices with shape ``(k,)``.
         """
-        # List indexing keeps the row as a typed (1, k) array; FaissResult flattens it.
-        return FaissResult(
+        # List indexing keeps the row as a typed (1, k) array; SearchResult flattens it.
+        return SearchResult(
             values=self.values[[index]],
             indices=self.indices[[index]],
             is_larger_nearer=self.is_larger_nearer,
         )
 
     @classmethod
-    def from_result(cls, result: FaissResult) -> FaissResults:
+    def from_result(cls, result: SearchResult) -> BatchSearchResult:
         """
         Wrap a single-query result as a batch of size one.
 
         Parameters
         ----------
-        result : FaissResult
+        result : SearchResult
             Single-query search result.
 
         Returns
         -------
-        FaissResults
+        BatchSearchResult
             Batch result with shape ``(1, k)``.
         """
         return cls(

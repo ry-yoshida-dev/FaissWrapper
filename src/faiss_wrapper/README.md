@@ -2,17 +2,13 @@
 
 ## Overview
 
-Python wrapper around [FAISS](https://github.com/facebookresearch/faiss).
+Typed wrapper around [FAISS](https://github.com/facebookresearch/faiss): index methods configured by parameter dataclasses, built indexes with add, search, save, and load, and nearest-first search results.
 
 ## Components
 
 | Component | Description |
 | --------- | ----------- |
-| [`types.py`](types.py) | NumPy dtype and vector array type aliases, and the search result pair. |
-| [`manager.py`](manager.py) | Abstract index API shared by all concrete managers. |
-| [`dtype.py`](dtype.py) | Vector data types (float, binary) and the methods each supports. |
-| [`parameter.py`](parameter.py) | `FaissParameter`: validated dtype / method / metric combination that selects a manager class. |
-| [`method.py`](method.py) | Search methods and supported metrics. |
-| [`metric.py`](metric.py) | Distance and similarity metrics. |
-| [result/](result/README.md) | `FaissResult` and `FaissResults` search results, sorted nearest-first. |
-| [managers/](managers/README.md) | Concrete manager implementations grouped by data type. |
+| [indexes/](indexes/README.md) | Float and binary indexes, their methods, parameters, and method configs. |
+| [config/](config/README.md) | YAML presets of every method's default parameters. |
+| [result/](result/README.md) | `SearchResult` and `BatchSearchResult`, sorted nearest-first. |
+| [`types.py`](types.py) | NumPy vector array type aliases. |

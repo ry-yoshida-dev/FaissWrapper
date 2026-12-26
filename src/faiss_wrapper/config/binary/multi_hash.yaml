@@ -1,0 +1,4 @@
+method: MultiHash
+parameters:
+  table_count: 4
+  hash_bit_count: 12

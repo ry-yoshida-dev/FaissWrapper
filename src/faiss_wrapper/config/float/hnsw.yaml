@@ -1,0 +1,6 @@
+method: HNSW
+parameters:
+  metric: l2
+  neighbor_count: 32
+  construction_candidate_count: 40
+  search_candidate_count: 64
