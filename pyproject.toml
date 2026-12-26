@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "faiss_wrapper"
-version = "0.0.1"
+version = "0.0.2"
 authors = [
   { name="Ryuto Yoshida" },
 ]
@@ -19,7 +19,7 @@ classifiers = [
 dependencies = [
     "numpy>=2.2",
     "faiss-cpu>=1.15.1",
-    "array-type @ git+https://github.com/ry-yoshida-dev/ArrayType.git@main",
+    "array-type @ git+https://github.com/ry-yoshida-dev/ArrayType.git@v0.1.0",
 ]
 
 [project.urls]
@@ -53,6 +53,11 @@ dev = [
 
 [tool.uv]
 exclude-newer = "7 days"
+exclude-newer-package = {array-type = false}
+
+[[tool.uv.index]]
+name = "ry-yoshida-dev"
+url = "https://ry-yoshida-dev.github.io/python-index/simple/"
 
 [tool.ruff]
 target-version = "py312"
