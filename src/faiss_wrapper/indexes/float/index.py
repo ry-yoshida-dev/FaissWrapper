@@ -4,7 +4,9 @@ from dataclasses import dataclass
 from typing import cast, override
 
 import faiss
-from array_type import FloatArray, IntegerArray
+import numpy as np
+from array_type import IntegerArray
+from numpy.typing import NDArray
 from parameter_validator import ParameterValidator
 
 from ...types import FloatVectorArray
@@ -12,7 +14,7 @@ from ..index import Index
 
 
 @dataclass
-class FloatIndex(Index[FloatVectorArray, faiss.Index]):
+class FloatIndex(Index[FloatVectorArray, faiss.Index, np.float32]):
     """
     A built Faiss index of float vectors.
 
@@ -77,10 +79,10 @@ class FloatIndex(Index[FloatVectorArray, faiss.Index]):
     @override
     def _search_index(
         self, vectors: FloatVectorArray, k: int
-    ) -> tuple[FloatArray, IntegerArray]:
+    ) -> tuple[NDArray[np.float32], IntegerArray]:
         # The Faiss stubs overload on torch.Tensor, which is unknown without torch installed.
         return cast(
-            tuple[FloatArray, IntegerArray],
+            tuple[NDArray[np.float32], IntegerArray],
             self.index.search(vectors, k),  # pyright: ignore[reportUnknownMemberType]
         )
 
