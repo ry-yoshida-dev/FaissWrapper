@@ -1,53 +1,59 @@
 from array_type import FloatArray, IntegerArray
 
-from .dtype import FaissDType
-from .manager import FaissManager
-from .managers import (
-    FaissBinaryFlatManager,
-    FaissBinaryHashManager,
-    FaissBinaryHNSWManager,
-    FaissBinaryIVFManager,
-    FaissBinaryManager,
-    FaissBinaryMultiHashManager,
-    FaissFloatFlatManager,
-    FaissFloatHNSWManager,
-    FaissFloatIVFManager,
-    FaissFloatIVFPQManager,
-    FaissFloatLSHManager,
-    FaissFloatManager,
+from .indexes import (
+    BinaryFlatParameters,
+    BinaryHashParameters,
+    BinaryHNSWParameters,
+    BinaryIndex,
+    BinaryIndexMethod,
+    BinaryIndexMethodConfig,
+    BinaryIndexParameters,
+    BinaryIVFParameters,
+    BinaryMultiHashParameters,
+    FloatFlatParameters,
+    FloatHNSWParameters,
+    FloatIndex,
+    FloatIndexMethod,
+    FloatIndexMethodConfig,
+    FloatIndexParameters,
+    FloatIVFParameters,
+    FloatIVFPQParameters,
+    FloatLSHParameters,
+    FloatMetric,
+    Index,
 )
-from .method import FaissSearchMethod
-from .metric import FaissMetric
-from .parameter import FaissParameter
-from .result import FaissResult, FaissResults
+from .result import BatchSearchResult, SearchResult
 from .types import BinaryVectorArray, FloatVectorArray, VectorArray
 
 __all__ = [
     # Core
-    "FaissManager",
+    "BatchSearchResult",
     "BinaryVectorArray",
-    "FaissDType",
-    "FloatVectorArray",
-    "IntegerArray",
     "FloatArray",
+    "FloatVectorArray",
+    "Index",
+    "IntegerArray",
+    "SearchResult",
     "VectorArray",
-    "FaissSearchMethod",
-    "FaissMetric",
-    "FaissResult",
-    "FaissResults",
-    "FaissParameter",
     # Float
-    "FaissFloatManager",
-    "FaissFloatFlatManager",
-    "FaissFloatIVFManager",
-    "FaissFloatIVFPQManager",
-    "FaissFloatHNSWManager",
-    "FaissFloatLSHManager",
+    "FloatFlatParameters",
+    "FloatHNSWParameters",
+    "FloatIVFParameters",
+    "FloatIVFPQParameters",
+    "FloatIndex",
+    "FloatIndexMethod",
+    "FloatIndexMethodConfig",
+    "FloatIndexParameters",
+    "FloatLSHParameters",
+    "FloatMetric",
     # Binary
-    "FaissBinaryManager",
-    "FaissBinaryFlatManager",
-    "FaissBinaryIVFManager",
-    "FaissBinaryHNSWManager",
-    "FaissBinaryMultiHashManager",
-    "FaissBinaryHashManager",
+    "BinaryFlatParameters",
+    "BinaryHNSWParameters",
+    "BinaryHashParameters",
+    "BinaryIVFParameters",
+    "BinaryIndex",
+    "BinaryIndexMethod",
+    "BinaryIndexMethodConfig",
+    "BinaryIndexParameters",
+    "BinaryMultiHashParameters",
 ]

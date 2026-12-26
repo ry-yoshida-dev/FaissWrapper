@@ -2,22 +2,25 @@
 
 ## Overview
 
-FaissWrapper provides a simplified, typed interface for [FAISS](https://github.com/facebookresearch/faiss) similarity search. A `FaissParameter` validates a data type, search method, and metric and selects the matching index manager. GPU debugging is not yet supported.
+FaissWrapper provides a typed interface for [FAISS](https://github.com/facebookresearch/faiss) similarity search. Each index method has a parameter dataclass, buildable from a Hydra YAML section of `method` + `parameters` through [DataclassInitializer](https://github.com/ry-yoshida-dev/DataclassInitializer) or DictConfigHandler, with a packaged preset of its defaults in [config/](src/faiss_wrapper/config/README.md). The parameters build an empty index for a dimension; the index adds, searches, saves, and loads vectors, and returns neighbors sorted nearest-first. Indexes always run on the CPU; `is_gpu_enabled` only checks whether a GPU is available.
 
-| Method | Float metrics | Binary metrics | Description |
-| ------ | ------------- | -------------- | ----------- |
-| `FLAT` | All except `HAMMING` | `HAMMING` | Exact (brute-force) search. |
-| `IVF` | All except `HAMMING` | `HAMMING` | Inverted file over clusters; requires training. |
-| `HNSW` | All except `HAMMING` | `HAMMING` | Graph-based approximate search. |
-| `IVFPQ` | `L2`, `INNER_PRODUCT` | | IVF + product quantization. |
-| `LSH` | `HAMMING` | | Locality-sensitive hashing on float vectors. |
-| `HASH` | | `HAMMING` | Single hash table on binary vectors. |
-| `MULTI_HASH` | | `HAMMING` | Multiple hash tables on binary vectors. |
+| Family | Method | Metrics | Description |
+| ------ | ------ | ------- | ----------- |
+| Float | `Flat` | Every `FloatMetric` | Exact (brute-force) search. |
+| Float | `IVF` | Every `FloatMetric` | Inverted file over clusters; trained on the first vectors added. |
+| Float | `IVFPQ` | `l2`, `inner_product` | Inverted file with product quantization; trained on the first vectors added. |
+| Float | `HNSW` | Every `FloatMetric` | Hierarchical navigable small world graph. |
+| Float | `LSH` | Hamming of the hashes | Locality-sensitive hashing. |
+| Binary | `Flat` | Hamming | Exact (brute-force) search. |
+| Binary | `IVF` | Hamming | Inverted file over clusters; trained on the first vectors added. |
+| Binary | `HNSW` | Hamming | Hierarchical navigable small world graph. |
+| Binary | `Hash` | Hamming | A single hash table keyed by leading bits. |
+| Binary | `MultiHash` | Hamming | Several hash tables. |
 
 ## Installation
 
 ```bash
-pip install .
+pip install faiss-wrapper --extra-index-url https://ry-yoshida-dev.github.io/python-index/simple/
 ```
 
 ## Usage
@@ -25,22 +28,36 @@ pip install .
 ```python
 import numpy as np
 
-from faiss_wrapper import FaissDType, FaissMetric, FaissParameter, FaissSearchMethod
+from faiss_wrapper import FloatHNSWParameters, FloatIndex, FloatMetric
 
-dim = 64
 rng = np.random.default_rng(42)
-db_vectors = rng.random((1_000, dim), dtype=np.float32)
-query_vectors = rng.random((5, dim), dtype=np.float32)
+database = rng.random((1_000, 64), dtype=np.float32)
+queries = rng.random((5, 64), dtype=np.float32)
 
-param = FaissParameter(
-    dtype=FaissDType.FLOAT,
-    method=FaissSearchMethod.FLAT,
-    metric=FaissMetric.L2,
-)
-manager = param.float_manager_class(dimension=dim, metric=param.metric)
-manager.add(db_vectors)
+index = FloatHNSWParameters(metric=FloatMetric.INNER_PRODUCT).build_index(dimension=64)
+index.add(database)
+results = index.search_batch(queries, k=10)  # results.values, results.indices
+result = index.search_single(queries[0], k=10)
+index.save("my_index.faiss")
+index = FloatIndex.load("my_index.faiss")
+```
 
-results = manager.search_batch(query_vectors, k=10)  # results.values, results.indices
-result = manager.search_single(query_vectors[0], k=10)
-manager.save("my_index.faiss")
+From a config section:
+
+```yaml
+index:
+  method: IVF
+  parameters:
+    metric: l2
+    cluster_count: 256
+    probe_count: 8
+```
+
+```python
+from dictconfig_handler import DictConfigHandler
+
+from faiss_wrapper import FloatIndexMethodConfig
+
+config = DictConfigHandler(cfg).build_dataclass(FloatIndexMethodConfig, "index")
+index = config.build_index(dimension=database.shape[1])
 ```

@@ -1,0 +1,5 @@
+method: LSH
+parameters:
+  hash_bit_count: 128
+  is_data_rotated: true
+  is_thresholds_trained: false

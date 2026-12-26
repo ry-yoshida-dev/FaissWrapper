@@ -1,7 +1,7 @@
-from .batch import FaissResults
-from .single import FaissResult
+from .batch import BatchSearchResult
+from .single import SearchResult
 
 __all__ = [
-    "FaissResult",
-    "FaissResults",
+    "BatchSearchResult",
+    "SearchResult",
 ]

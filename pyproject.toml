@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "faiss_wrapper"
-version = "0.0.2"
+version = "0.1.0"
 authors = [
   { name="Ryuto Yoshida" },
 ]
@@ -20,6 +20,8 @@ dependencies = [
     "numpy>=2.2",
     "faiss-cpu>=1.15.1",
     "array-type>=0.1.0",
+    "dataclass-initializer>=0.2.0",
+    "parameter-validator>=0.1.0",
 ]
 
 [project.urls]
@@ -30,7 +32,7 @@ Homepage = "https://github.com/ry-yoshida-dev/FaissWrapper"
 where = ["src"]
 
 [tool.setuptools.package-data]
-faiss_wrapper = ["py.typed"]
+faiss_wrapper = ["py.typed", "config/*/*.yaml"]
 
 [tool.mypy]
 mypy_path = "src"
@@ -46,6 +48,7 @@ filterwarnings = ["error"]
 [dependency-groups]
 dev = [
     "basedpyright>=1.40.2",
+    "dictconfig-handler>=0.2.0",
     "mypy>=2.4.1",
     "pytest>=9.2.0",
     "ruff>=0.17.3",
@@ -53,7 +56,7 @@ dev = [
 
 [tool.uv]
 exclude-newer = "7 days"
-exclude-newer-package = {array-type = false}
+exclude-newer-package = {array-type = false, dataclass-initializer = false, dictconfig-handler = false, parameter-validator = false}
 
 [[tool.uv.index]]
 name = "ry-yoshida-dev"
@@ -61,12 +64,15 @@ url = "https://ry-yoshida-dev.github.io/python-index/simple/"
 
 [tool.uv.sources]
 array-type = {index = "ry-yoshida-dev"}
+dataclass-initializer = {index = "ry-yoshida-dev"}
+dictconfig-handler = {index = "ry-yoshida-dev"}
+parameter-validator = {index = "ry-yoshida-dev"}
 
 [tool.ruff]
 target-version = "py312"
 
 [tool.ruff.lint]
-select = ["E", "F", "W", "I", "UP", "B", "D"]
+select = ["E", "F", "W", "I", "UP", "B", "D", "ANN", "ISC001", "ISC002", "PGH003"]
 # Only public classes, methods, and functions need docstrings, and multi-line ones are the local style.
 ignore = ["E501", "D100", "D104", "D105", "D200"]
 
@@ -74,4 +80,4 @@ ignore = ["E501", "D100", "D104", "D105", "D200"]
 convention = "numpy"
 
 [tool.ruff.lint.per-file-ignores]
-"tests/*" = ["D"]
+"tests/**" = ["D100", "D101", "D102", "D103", "D104"]
