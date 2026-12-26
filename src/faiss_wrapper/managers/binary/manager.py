@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from typing import cast, override
 
 import faiss
+import numpy as np
 
 from ...dtype import FaissDType
 from ...manager import FaissManager
@@ -14,7 +15,9 @@ from ...types import BinaryVectorArray, SearchResultArrays
 
 
 @dataclass
-class FaissBinaryManager(FaissManager[BinaryVectorArray, faiss.IndexBinary], ABC):
+class FaissBinaryManager(
+    FaissManager[BinaryVectorArray, faiss.IndexBinary, np.int32], ABC
+):
     """
     Faiss manager for binary search with Hamming distance.
 
@@ -40,10 +43,12 @@ class FaissBinaryManager(FaissManager[BinaryVectorArray, faiss.IndexBinary], ABC
         self.index.add(vectors)  # pyright: ignore[reportUnknownMemberType]
 
     @override
-    def _search_index(self, vectors: BinaryVectorArray, k: int) -> SearchResultArrays:
+    def _search_index(
+        self, vectors: BinaryVectorArray, k: int
+    ) -> SearchResultArrays[np.int32]:
         # The Faiss stubs overload on torch.Tensor, which is unknown without torch installed.
         return cast(
-            SearchResultArrays,
+            SearchResultArrays[np.int32],
             self.index.search(vectors, k),  # pyright: ignore[reportUnknownMemberType]
         )
 
@@ -60,7 +65,9 @@ class FaissBinaryManager(FaissManager[BinaryVectorArray, faiss.IndexBinary], ABC
         super().add(vectors)
 
     @override
-    def search_batch(self, vectors: BinaryVectorArray, k: int = 10) -> FaissResults:
+    def search_batch(
+        self, vectors: BinaryVectorArray, k: int = 10
+    ) -> FaissResults[np.int32]:
         """
         Search the index for nearest neighbors among a batch of binary query vectors.
 
@@ -73,13 +80,15 @@ class FaissBinaryManager(FaissManager[BinaryVectorArray, faiss.IndexBinary], ABC
 
         Returns
         -------
-        FaissResults
+        FaissResults[np.int32]
             Nearest neighbors for each query, shape ``(n_query, k)``.
         """
         return super().search_batch(vectors, k)
 
     @override
-    def search_single(self, vector: BinaryVectorArray, k: int = 10) -> FaissResult:
+    def search_single(
+        self, vector: BinaryVectorArray, k: int = 10
+    ) -> FaissResult[np.int32]:
         """
         Search the index for nearest neighbors among a single binary query vector.
 
@@ -92,7 +101,7 @@ class FaissBinaryManager(FaissManager[BinaryVectorArray, faiss.IndexBinary], ABC
 
         Returns
         -------
-        FaissResult
+        FaissResult[np.int32]
             Nearest neighbors for the query, shape ``(k,)``.
         """
         return super().search_single(vector, k)

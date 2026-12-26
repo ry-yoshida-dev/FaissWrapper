@@ -6,15 +6,15 @@ import warnings
 from dataclasses import dataclass
 
 import numpy as np
-from array_type import FloatArray, IntegerArray
+from array_type import IntegerArray
 from numpy.typing import NDArray
 
-from ..types import SearchResultArrays
+from ..types import SearchResultArrays, ValueDType
 from .utils import NeighborSorter
 
 
 @dataclass
-class FaissResult:
+class FaissResult[ValueT: ValueDType]:
     """
     Search result for a single query vector.
 
@@ -24,7 +24,7 @@ class FaissResult:
 
     Parameters
     ----------
-    values : FloatArray
+    values : NDArray[ValueT]
         The values of the nearest neighbors - distances for distance metrics,
         similarities for similarity metrics. Shape ``(k,)``.
     indices : IntegerArray
@@ -33,7 +33,7 @@ class FaissResult:
         Whether a larger value means a nearer neighbor.
     """
 
-    values: FloatArray
+    values: NDArray[ValueT]
     indices: IntegerArray
     is_larger_nearer: bool
 
@@ -55,22 +55,22 @@ class FaissResult:
 
     @staticmethod
     def _normalize_to_row(
-        values: FloatArray,
+        values: NDArray[ValueT],
         indices: IntegerArray,
-    ) -> SearchResultArrays:
+    ) -> SearchResultArrays[ValueT]:
         """
         Ensure values and indices are 1-D arrays.
 
         Parameters
         ----------
-        values : FloatArray
+        values : NDArray[ValueT]
             Neighbor values with shape ``(k,)`` or ``(1, k)``.
         indices : IntegerArray
             Neighbor indices aligned with ``values``.
 
         Returns
         -------
-        SearchResultArrays
+        SearchResultArrays[ValueT]
             Row arrays with shape ``(k,)``.
 
         Raises
@@ -114,13 +114,13 @@ class FaissResult:
         return len(self.values)
 
     @property
-    def nearest_neighbor(self) -> FaissResult:
+    def nearest_neighbor(self) -> FaissResult[ValueT]:
         """
         Return the nearest neighbor.
 
         Returns
         -------
-        FaissResult
+        FaissResult[ValueT]
             Value and index with shape ``(1,)``.
         """
         return FaissResult(
@@ -153,7 +153,7 @@ class FaissResult:
         """
         return self.indices.item(0)
 
-    def top_k_neighbors(self, k: int) -> FaissResult:
+    def top_k_neighbors(self, k: int) -> FaissResult[ValueT]:
         """
         Return the first ``k`` neighbors from the sorted result.
 
@@ -164,7 +164,7 @@ class FaissResult:
 
         Returns
         -------
-        FaissResult
+        FaissResult[ValueT]
             Values and indices with shape ``(k,)``.
 
         Raises
@@ -185,7 +185,7 @@ class FaissResult:
             is_larger_nearer=self.is_larger_nearer,
         )
 
-    def filter_by_value(self, value: float) -> FaissResult:
+    def filter_by_value(self, value: float) -> FaissResult[ValueT]:
         """
         Filter neighbors that are at least as near as ``value``.
 
@@ -198,14 +198,14 @@ class FaissResult:
 
         Returns
         -------
-        FaissResult
+        FaissResult[ValueT]
             Filtered values and indices with shape ``(n,)``, where
             ``n <= k``.
         """
         mask: NDArray[np.bool_] = (
             self.values >= value if self.is_larger_nearer else self.values <= value
         )
-        output_values: FloatArray = self.values[mask]
+        output_values: NDArray[ValueT] = self.values[mask]
         output_indices: IntegerArray = self.indices[mask]
         if output_values.size == 0:
             warnings.warn(

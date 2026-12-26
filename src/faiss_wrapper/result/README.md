@@ -2,7 +2,7 @@
 
 ## Overview
 
-Dataclasses that wrap `search_single` / `search_batch` output, with neighbors sorted nearest-first.
+Dataclasses that wrap `search_single` / `search_batch` output, with neighbors sorted nearest-first. Both are generic over the dtype of `values`: `np.float32` from a float search, and `np.int32` (Hamming distances) from a binary search.
 
 ## Components
 
@@ -15,16 +15,18 @@ Dataclasses that wrap `search_single` / `search_batch` output, with neighbors so
 ## Examples
 
 ```python
+import numpy as np
+
 from faiss_wrapper import FaissResult, FaissResults
 
 # Single query
-result: FaissResult = manager.search_single(single_vector, k=10)
+result: FaissResult[np.float32] = manager.search_single(single_vector, k=10)
 result.nearest_value
 result.values[0]
-filtered: FaissResult = result.filter_by_value(0.5)
+filtered: FaissResult[np.float32] = result.filter_by_value(0.5)
 
 # Batch
-results: FaissResults = manager.search_batch(query_vectors, k=10)
-row: FaissResult = results[0]
+results: FaissResults[np.float32] = manager.search_batch(query_vectors, k=10)
+row: FaissResult[np.float32] = results[0]
 results.neighbor_count
 ```

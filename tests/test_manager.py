@@ -4,12 +4,15 @@ dtype / method / metric combination supported by FaissParameter.
 """
 
 from pathlib import Path
+from typing import assert_type
 
 import numpy as np
 import pytest
+from numpy.typing import NDArray
 
 from faiss_wrapper import (
     BinaryVectorArray,
+    FaissBinaryFlatManager,
     FaissDType,
     FaissFloatFlatManager,
     FaissMetric,
@@ -109,6 +112,37 @@ def test_flat_l2_search_finds_exact_match() -> None:
 
     assert result.nearest_index == 7
     assert result.nearest_value == pytest.approx(0.0)
+
+
+def test_binary_search_returns_integer_distances() -> None:
+    manager = FaissBinaryFlatManager(
+        metric=FaissMetric.HAMMING, dimension=BINARY_BIT_SIZE
+    )
+    database = create_binary_vectors(100, seed=0)
+    manager.add(database)
+
+    results = manager.search_batch(database[:2], k=3)
+    result = manager.search_single(database[7:8].reshape(-1), k=3)
+
+    _ = assert_type(results.values, NDArray[np.int32])
+    _ = assert_type(result.values, NDArray[np.int32])
+    assert results.values.dtype == np.int32
+    assert result.values.dtype == np.int32
+    assert result.filter_by_value(0.5).values.tolist() == [0]
+
+
+def test_float_search_returns_float_distances() -> None:
+    manager = FaissFloatFlatManager(metric=FaissMetric.L2, dimension=FLOAT_DIMENSION)
+    database = create_float_vectors(100, seed=0)
+    manager.add(database)
+
+    results = manager.search_batch(database[:2], k=3)
+    result = manager.search_single(database[7:8].reshape(-1), k=3)
+
+    _ = assert_type(results.values, NDArray[np.float32])
+    _ = assert_type(result.values, NDArray[np.float32])
+    assert results.values.dtype == np.float32
+    assert result.values.dtype == np.float32
 
 
 def test_invalid_dimension_is_rejected() -> None:

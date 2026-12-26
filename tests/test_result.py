@@ -1,5 +1,7 @@
 """Tests for FaissResult and FaissResults: sorting, slicing, and validation."""
 
+from typing import assert_type
+
 import numpy as np
 import pytest
 
@@ -100,5 +102,20 @@ def test_results_from_result_round_trip() -> None:
 
     results = FaissResults.from_result(result)
 
+    _ = assert_type(results, FaissResults[np.float32])
+
     assert len(results) == 1
     np.testing.assert_array_equal(results[0].indices, result.indices)
+
+
+def test_results_iterate_over_queries_in_order() -> None:
+    results = FaissResults(
+        values=np.array([[2, 1], [4, 3]], dtype=np.int32),
+        indices=np.array([[20, 10], [40, 30]], dtype=np.int64),
+        is_larger_nearer=False,
+    )
+
+    rows: list[FaissResult[np.int32]] = [result for result in results]
+
+    assert [row.nearest_index for row in rows] == [10, 30]
+    assert [row.values.dtype for row in rows] == [np.int32, np.int32]

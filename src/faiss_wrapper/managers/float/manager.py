@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from typing import cast, override
 
 import faiss
+import numpy as np
 
 from ...dtype import FaissDType
 from ...manager import FaissManager
@@ -14,7 +15,7 @@ from ...types import FloatVectorArray, SearchResultArrays
 
 
 @dataclass
-class FaissFloatManager(FaissManager[FloatVectorArray, faiss.Index], ABC):
+class FaissFloatManager(FaissManager[FloatVectorArray, faiss.Index, np.float32], ABC):
     """
     Faiss manager for float search.
 
@@ -39,10 +40,12 @@ class FaissFloatManager(FaissManager[FloatVectorArray, faiss.Index], ABC):
         self.index.add(vectors)  # pyright: ignore[reportUnknownMemberType]
 
     @override
-    def _search_index(self, vectors: FloatVectorArray, k: int) -> SearchResultArrays:
+    def _search_index(
+        self, vectors: FloatVectorArray, k: int
+    ) -> SearchResultArrays[np.float32]:
         # The Faiss stubs overload on torch.Tensor, which is unknown without torch installed.
         return cast(
-            SearchResultArrays,
+            SearchResultArrays[np.float32],
             self.index.search(vectors, k),  # pyright: ignore[reportUnknownMemberType]
         )
 
@@ -59,7 +62,9 @@ class FaissFloatManager(FaissManager[FloatVectorArray, faiss.Index], ABC):
         super().add(vectors)
 
     @override
-    def search_batch(self, vectors: FloatVectorArray, k: int = 10) -> FaissResults:
+    def search_batch(
+        self, vectors: FloatVectorArray, k: int = 10
+    ) -> FaissResults[np.float32]:
         """
         Search the index for nearest neighbors among a batch of float query vectors.
 
@@ -72,13 +77,15 @@ class FaissFloatManager(FaissManager[FloatVectorArray, faiss.Index], ABC):
 
         Returns
         -------
-        FaissResults
+        FaissResults[np.float32]
             Nearest neighbors for each query, shape ``(n_query, k)``.
         """
         return super().search_batch(vectors, k)
 
     @override
-    def search_single(self, vector: FloatVectorArray, k: int = 10) -> FaissResult:
+    def search_single(
+        self, vector: FloatVectorArray, k: int = 10
+    ) -> FaissResult[np.float32]:
         """
         Search the index for nearest neighbors among a single float query vector.
 
@@ -91,7 +98,7 @@ class FaissFloatManager(FaissManager[FloatVectorArray, faiss.Index], ABC):
 
         Returns
         -------
-        FaissResult
+        FaissResult[np.float32]
             Nearest neighbors for the query, shape ``(k,)``.
         """
         return super().search_single(vector, k)

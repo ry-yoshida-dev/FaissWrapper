@@ -11,20 +11,23 @@ from .dtype import FaissDType
 from .method import FaissSearchMethod
 from .metric import FaissMetric
 from .result import FaissResult, FaissResults
-from .types import SearchResultArrays, VectorArray
+from .types import SearchResultArrays, ValueDType, VectorArray
 
 
 @dataclass
-class FaissManager[VectorArrayT: VectorArray, IndexT: faiss.Index | faiss.IndexBinary](
-    ABC
-):
+class FaissManager[
+    VectorArrayT: VectorArray,
+    IndexT: faiss.Index | faiss.IndexBinary,
+    ValueT: ValueDType,
+](ABC):
     """
     Abstract manager for Faiss. Subclass per search method (flat, ivf, ivfpq).
 
-    Generic over ``VectorArrayT`` and ``IndexT`` so each dtype family (float,
-    binary) narrows ``add``/``search_batch``/``search_single`` to its own vector
-    array type and the index to its own Faiss index type without violating the
-    Liskov substitution principle.
+    Generic over ``VectorArrayT``, ``IndexT``, and ``ValueT`` so each dtype family
+    (float, binary) narrows ``add``/``search_batch``/``search_single`` to its own
+    vector array type, the index to its own Faiss index type, and the found values
+    to the dtype that index returns, without violating the Liskov substitution
+    principle.
 
     Parameters
     ----------
@@ -102,7 +105,9 @@ class FaissManager[VectorArrayT: VectorArray, IndexT: faiss.Index | faiss.IndexB
         """
 
     @abstractmethod
-    def _search_index(self, vectors: VectorArrayT, k: int) -> SearchResultArrays:
+    def _search_index(
+        self, vectors: VectorArrayT, k: int
+    ) -> SearchResultArrays[ValueT]:
         """
         Query the Faiss index with a batch of vectors.
 
@@ -117,7 +122,7 @@ class FaissManager[VectorArrayT: VectorArray, IndexT: faiss.Index | faiss.IndexB
 
         Returns
         -------
-        SearchResultArrays
+        SearchResultArrays[ValueT]
             Values and indices, each with shape ``(n_query, k)``.
         """
 
@@ -132,7 +137,7 @@ class FaissManager[VectorArrayT: VectorArray, IndexT: faiss.Index | faiss.IndexB
         """
         self._add_to_index(vectors)
 
-    def search_batch(self, vectors: VectorArrayT, k: int = 10) -> FaissResults:
+    def search_batch(self, vectors: VectorArrayT, k: int = 10) -> FaissResults[ValueT]:
         """
         Search the index for the nearest neighbors of a batch of query vectors.
 
@@ -146,7 +151,7 @@ class FaissManager[VectorArrayT: VectorArray, IndexT: faiss.Index | faiss.IndexB
 
         Returns
         -------
-        FaissResults
+        FaissResults[ValueT]
             Nearest neighbors for each query, shape ``(n_query, k)``.
 
         Raises
@@ -165,7 +170,7 @@ class FaissManager[VectorArrayT: VectorArray, IndexT: faiss.Index | faiss.IndexB
             is_larger_nearer=self.metric.is_larger_nearer,
         )
 
-    def search_single(self, vector: VectorArrayT, k: int = 10) -> FaissResult:
+    def search_single(self, vector: VectorArrayT, k: int = 10) -> FaissResult[ValueT]:
         """
         Search the index for the nearest neighbors of a single query vector.
 
@@ -178,7 +183,7 @@ class FaissManager[VectorArrayT: VectorArray, IndexT: faiss.Index | faiss.IndexB
 
         Returns
         -------
-        FaissResult
+        FaissResult[ValueT]
             Nearest neighbors for the query, shape ``(k,)``.
 
         Raises

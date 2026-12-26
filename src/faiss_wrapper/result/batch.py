@@ -2,18 +2,20 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterator
 from dataclasses import dataclass
 
 import numpy as np
-from array_type import FloatArray, IntegerArray
+from array_type import IntegerArray
+from numpy.typing import NDArray
 
-from ..types import SearchResultArrays
+from ..types import SearchResultArrays, ValueDType
 from .single import FaissResult
 from .utils import NeighborSorter
 
 
 @dataclass
-class FaissResults:
+class FaissResults[ValueT: ValueDType]:
     """
     Search results for one or more query vectors.
 
@@ -23,7 +25,7 @@ class FaissResults:
 
     Parameters
     ----------
-    values : FloatArray
+    values : NDArray[ValueT]
         The values of the nearest neighbors. Shape ``(n_queries, k)``.
     indices : IntegerArray
         The indices of the nearest neighbors. Shape ``(n_queries, k)``.
@@ -31,7 +33,7 @@ class FaissResults:
         Whether a larger value means a nearer neighbor.
     """
 
-    values: FloatArray
+    values: NDArray[ValueT]
     indices: IntegerArray
     is_larger_nearer: bool
 
@@ -53,22 +55,22 @@ class FaissResults:
 
     @staticmethod
     def _normalize_to_batch(
-        values: FloatArray,
+        values: NDArray[ValueT],
         indices: IntegerArray,
-    ) -> SearchResultArrays:
+    ) -> SearchResultArrays[ValueT]:
         """
         Ensure values and indices are 2-D batch arrays.
 
         Parameters
         ----------
-        values : FloatArray
+        values : NDArray[ValueT]
             Neighbor values with shape ``(k,)`` or ``(n_queries, k)``.
         indices : IntegerArray
             Neighbor indices aligned with ``values``.
 
         Returns
         -------
-        SearchResultArrays
+        SearchResultArrays[ValueT]
             Batch arrays with shape ``(n_queries, k)``.
 
         Raises
@@ -112,13 +114,13 @@ class FaissResults:
         return np.size(self.values, 1)
 
     @property
-    def nearest_neighbors(self) -> FaissResults:
+    def nearest_neighbors(self) -> FaissResults[ValueT]:
         """
         Return the nearest neighbor for each query.
 
         Returns
         -------
-        FaissResults
+        FaissResults[ValueT]
             Values and indices with shape ``(n_queries, 1)``.
         """
         return FaissResults(
@@ -128,18 +130,18 @@ class FaissResults:
         )
 
     @property
-    def nearest_values(self) -> FloatArray:
+    def nearest_values(self) -> NDArray[ValueT]:
         """
         Return the nearest neighbor's value for each query.
 
         Returns
         -------
-        FloatArray
+        NDArray[ValueT]
             Per-query nearest values. Shape ``(n_queries,)``.
         """
         return self.values[:, 0]
 
-    def top_k_neighbors(self, k: int) -> SearchResultArrays:
+    def top_k_neighbors(self, k: int) -> SearchResultArrays[ValueT]:
         """
         Return the first ``k`` neighbors from the sorted result.
 
@@ -150,7 +152,7 @@ class FaissResults:
 
         Returns
         -------
-        SearchResultArrays
+        SearchResultArrays[ValueT]
             Values and indices with shape ``(n_queries, k)``.
 
         Raises
@@ -167,7 +169,7 @@ class FaissResults:
             )
         return self.values[:, :k], self.indices[:, :k]
 
-    def __getitem__(self, index: int) -> FaissResult:
+    def __getitem__(self, index: int) -> FaissResult[ValueT]:
         """
         Return the search result for a single query row.
 
@@ -178,7 +180,7 @@ class FaissResults:
 
         Returns
         -------
-        FaissResult
+        FaissResult[ValueT]
             Values and indices with shape ``(k,)``.
         """
         # List indexing keeps the row as a typed (1, k) array; FaissResult flattens it.
@@ -188,22 +190,35 @@ class FaissResults:
             is_larger_nearer=self.is_larger_nearer,
         )
 
-    @classmethod
-    def from_result(cls, result: FaissResult) -> FaissResults:
+    def __iter__(self) -> Iterator[FaissResult[ValueT]]:
+        """
+        Iterate over the search result of each query, in query order.
+
+        Returns
+        -------
+        Iterator[FaissResult[ValueT]]
+            One result with shape ``(k,)`` per query.
+        """
+        return (self[index] for index in range(len(self)))
+
+    @staticmethod
+    def from_result[ResultValueT: ValueDType](
+        result: FaissResult[ResultValueT],
+    ) -> FaissResults[ResultValueT]:
         """
         Wrap a single-query result as a batch of size one.
 
         Parameters
         ----------
-        result : FaissResult
+        result : FaissResult[ResultValueT]
             Single-query search result.
 
         Returns
         -------
-        FaissResults
+        FaissResults[ResultValueT]
             Batch result with shape ``(1, k)``.
         """
-        return cls(
+        return FaissResults(
             values=result.values.reshape(1, -1),
             indices=result.indices.reshape(1, -1),
             is_larger_nearer=result.is_larger_nearer,
