@@ -1,20 +1,17 @@
 from __future__ import annotations
 
-from collections.abc import Iterator
 from dataclasses import dataclass
 
 import numpy as np
-from array_type import IntegerArray
-from numpy.typing import NDArray
+from array_type import FloatArray, IntegerArray
 from parameter_validator import ParameterValidator
 
-from ..types import ValueDType
 from .neighbor_sorter import NeighborSorter
 from .single import SearchResult
 
 
 @dataclass
-class BatchSearchResult[ValueT: ValueDType]:
+class BatchSearchResult:
     """
     Search results for a batch of query vectors.
 
@@ -22,7 +19,7 @@ class BatchSearchResult[ValueT: ValueDType]:
 
     Attributes
     ----------
-    values : NDArray[ValueT]
+    values : FloatArray
         The values of the nearest neighbors. Shape ``(n_queries, k)``; a
         ``(k,)`` array is treated as a single query.
     indices : IntegerArray
@@ -32,7 +29,7 @@ class BatchSearchResult[ValueT: ValueDType]:
         Whether a larger value means a nearer neighbor.
     """
 
-    values: NDArray[ValueT]
+    values: FloatArray
     indices: IntegerArray
     is_larger_nearer: bool
 
@@ -87,25 +84,25 @@ class BatchSearchResult[ValueT: ValueDType]:
         return np.size(self.values, 1)
 
     @property
-    def nearest_neighbors(self) -> BatchSearchResult[ValueT]:
+    def nearest_neighbors(self) -> BatchSearchResult:
         """
         Return the nearest neighbor of each query.
 
         Returns
         -------
-        BatchSearchResult[ValueT]
+        BatchSearchResult
             Values and indices with shape ``(n_queries, 1)``.
         """
         return self.top_k_neighbors(1)
 
     @property
-    def nearest_values(self) -> NDArray[ValueT]:
+    def nearest_values(self) -> FloatArray:
         """
         Return the nearest neighbor's value for each query.
 
         Returns
         -------
-        NDArray[ValueT]
+        FloatArray
             Per-query nearest values. Shape ``(n_queries,)``.
         """
         return self.values[:, 0]
@@ -122,7 +119,7 @@ class BatchSearchResult[ValueT: ValueDType]:
         """
         return self.indices[:, 0]
 
-    def top_k_neighbors(self, k: int) -> BatchSearchResult[ValueT]:
+    def top_k_neighbors(self, k: int) -> BatchSearchResult:
         """
         Return the first ``k`` neighbors of each query from the sorted result.
 
@@ -133,7 +130,7 @@ class BatchSearchResult[ValueT: ValueDType]:
 
         Returns
         -------
-        BatchSearchResult[ValueT]
+        BatchSearchResult
             Values and indices with shape ``(n_queries, k)``.
 
         Raises
@@ -155,7 +152,7 @@ class BatchSearchResult[ValueT: ValueDType]:
             is_larger_nearer=self.is_larger_nearer,
         )
 
-    def __getitem__(self, index: int) -> SearchResult[ValueT]:
+    def __getitem__(self, index: int) -> SearchResult:
         """
         Return the search result of a single query row.
 
@@ -166,7 +163,7 @@ class BatchSearchResult[ValueT: ValueDType]:
 
         Returns
         -------
-        SearchResult[ValueT]
+        SearchResult
             Values and indices with shape ``(k,)``.
         """
         # List indexing keeps the row as a typed (1, k) array; SearchResult flattens it.
@@ -176,36 +173,22 @@ class BatchSearchResult[ValueT: ValueDType]:
             is_larger_nearer=self.is_larger_nearer,
         )
 
-    def __iter__(self) -> Iterator[SearchResult[ValueT]]:
-        """
-        Iterate over the search results of the queries, in query order.
-
-        Returns
-        -------
-        Iterator[SearchResult[ValueT]]
-            One result per query.
-        """
-        return (self[index] for index in range(len(self)))
-
-    # Static, because a type checker cannot infer the type argument of an unspecialized ``cls``.
-    @staticmethod
-    def from_result[ResultValueT: ValueDType](
-        result: SearchResult[ResultValueT],
-    ) -> BatchSearchResult[ResultValueT]:
+    @classmethod
+    def from_result(cls, result: SearchResult) -> BatchSearchResult:
         """
         Wrap a single-query result as a batch of size one.
 
         Parameters
         ----------
-        result : SearchResult[ResultValueT]
+        result : SearchResult
             Single-query search result.
 
         Returns
         -------
-        BatchSearchResult[ResultValueT]
+        BatchSearchResult
             Batch result with shape ``(1, k)``.
         """
-        return BatchSearchResult(
+        return cls(
             values=result.values.reshape(1, -1),
             indices=result.indices.reshape(1, -1),
             is_larger_nearer=result.is_larger_nearer,

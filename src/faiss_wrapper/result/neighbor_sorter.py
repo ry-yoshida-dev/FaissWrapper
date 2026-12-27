@@ -1,8 +1,5 @@
 import numpy as np
-from array_type import IntegerArray
-from numpy.typing import NDArray
-
-from ..types import ValueDType
+from array_type import FloatArray, IntegerArray
 
 
 class NeighborSorter:
@@ -14,15 +11,13 @@ class NeighborSorter:
     """
 
     @staticmethod
-    def order_of[ValueT: ValueDType](
-        values: NDArray[ValueT], *, is_larger_nearer: bool
-    ) -> IntegerArray:
+    def order_of(values: FloatArray, *, is_larger_nearer: bool) -> IntegerArray:
         """
         Get the positions that sort each row of neighbor values nearest-first.
 
         Parameters
         ----------
-        values : NDArray[ValueT]
+        values : FloatArray
             Neighbor values with shape ``(k,)`` or ``(n_queries, k)``.
         is_larger_nearer : bool
             Whether a larger value means a nearer neighbor.
@@ -33,5 +28,5 @@ class NeighborSorter:
             Positions along the last axis, with the shape of ``values``. The
             sort is stable, so ties keep the order Faiss returned.
         """
-        keys: NDArray[ValueT] = -values if is_larger_nearer else values
+        keys: FloatArray = -values if is_larger_nearer else values
         return np.argsort(keys, axis=-1, kind="stable")

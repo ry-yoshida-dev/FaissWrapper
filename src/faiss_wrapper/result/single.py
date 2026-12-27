@@ -4,16 +4,15 @@ import warnings
 from dataclasses import dataclass
 
 import numpy as np
-from array_type import IntegerArray
+from array_type import FloatArray, IntegerArray
 from numpy.typing import NDArray
 from parameter_validator import ParameterValidator
 
-from ..types import ValueDType
 from .neighbor_sorter import NeighborSorter
 
 
 @dataclass
-class SearchResult[ValueT: ValueDType]:
+class SearchResult:
     """
     Search result for a single query vector.
 
@@ -22,7 +21,7 @@ class SearchResult[ValueT: ValueDType]:
 
     Attributes
     ----------
-    values : NDArray[ValueT]
+    values : FloatArray
         The values of the nearest neighbors - distances for distance metrics,
         similarities for similarity metrics. Shape ``(k,)``; a ``(1, k)`` row
         is flattened.
@@ -33,7 +32,7 @@ class SearchResult[ValueT: ValueDType]:
         Whether a larger value means a nearer neighbor.
     """
 
-    values: NDArray[ValueT]
+    values: FloatArray
     indices: IntegerArray
     is_larger_nearer: bool
 
@@ -88,13 +87,13 @@ class SearchResult[ValueT: ValueDType]:
         return len(self.values)
 
     @property
-    def nearest_neighbor(self) -> SearchResult[ValueT]:
+    def nearest_neighbor(self) -> SearchResult:
         """
         Return the nearest neighbor.
 
         Returns
         -------
-        SearchResult[ValueT]
+        SearchResult
             Value and index with shape ``(1,)``.
         """
         return SearchResult(
@@ -127,7 +126,7 @@ class SearchResult[ValueT: ValueDType]:
         """
         return self.indices.item(0)
 
-    def top_k_neighbors(self, k: int) -> SearchResult[ValueT]:
+    def top_k_neighbors(self, k: int) -> SearchResult:
         """
         Return the first ``k`` neighbors from the sorted result.
 
@@ -138,7 +137,7 @@ class SearchResult[ValueT: ValueDType]:
 
         Returns
         -------
-        SearchResult[ValueT]
+        SearchResult
             Values and indices with shape ``(k,)``.
 
         Raises
@@ -160,7 +159,7 @@ class SearchResult[ValueT: ValueDType]:
             is_larger_nearer=self.is_larger_nearer,
         )
 
-    def filter_by_value(self, value: float) -> SearchResult[ValueT]:
+    def filter_by_value(self, value: float) -> SearchResult:
         """
         Keep the neighbors that are at least as near as ``value``.
 
@@ -173,7 +172,7 @@ class SearchResult[ValueT: ValueDType]:
 
         Returns
         -------
-        SearchResult[ValueT]
+        SearchResult
             Filtered values and indices with shape ``(n,)``, where ``n <= k``.
             A warning is issued when no neighbor is kept.
         """

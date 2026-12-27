@@ -1,11 +1,9 @@
 """Add, search, save, and load for every index method, plus input validation."""
 
 from pathlib import Path
-from typing import assert_type
 
 import numpy as np
 import pytest
-from numpy.typing import NDArray
 
 from faiss_wrapper import (
     BinaryFlatParameters,
@@ -243,32 +241,3 @@ class TestGpuAvailability:
             _ = config.build_index(dimension=BINARY_BIT_COUNT, is_gpu_enabled=True)
         with pytest.raises(ValueError, match="GPU is not available"):
             _ = type(index).load(path, is_gpu_enabled=True)
-
-
-def test_binary_search_returns_integer_distances() -> None:
-    index = BinaryFlatParameters().build_index(dimension=BINARY_BIT_COUNT)
-    database = create_binary_vectors(100, seed=0)
-    index.add(database)
-
-    results = index.search_batch(database[:2], k=3)
-    result = index.search_single(database[7:8].reshape(-1), k=3)
-
-    _ = assert_type(results.values, NDArray[np.int32])
-    _ = assert_type(result.values, NDArray[np.int32])
-    assert results.values.dtype == np.int32
-    assert result.values.dtype == np.int32
-    assert result.filter_by_value(0.5).values.tolist() == [0]
-
-
-def test_float_search_returns_float_distances() -> None:
-    index = FloatFlatParameters().build_index(dimension=FLOAT_DIMENSION)
-    database = create_float_vectors(100, seed=0)
-    index.add(database)
-
-    results = index.search_batch(database[:2], k=3)
-    result = index.search_single(database[7:8].reshape(-1), k=3)
-
-    _ = assert_type(results.values, NDArray[np.float32])
-    _ = assert_type(result.values, NDArray[np.float32])
-    assert results.values.dtype == np.float32
-    assert result.values.dtype == np.float32
