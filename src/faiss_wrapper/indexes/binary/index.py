@@ -4,7 +4,9 @@ from dataclasses import dataclass
 from typing import cast, override
 
 import faiss
-from array_type import FloatArray, IntegerArray
+import numpy as np
+from array_type import IntegerArray
+from numpy.typing import NDArray
 from parameter_validator import ParameterValidator
 
 from ...types import BinaryVectorArray
@@ -12,7 +14,7 @@ from ..index import Index
 
 
 @dataclass
-class BinaryIndex(Index[BinaryVectorArray, faiss.IndexBinary]):
+class BinaryIndex(Index[BinaryVectorArray, faiss.IndexBinary, np.int32]):
     """
     A built Faiss index of packed binary vectors, searched by Hamming distance.
 
@@ -78,10 +80,10 @@ class BinaryIndex(Index[BinaryVectorArray, faiss.IndexBinary]):
     @override
     def _search_index(
         self, vectors: BinaryVectorArray, k: int
-    ) -> tuple[FloatArray, IntegerArray]:
+    ) -> tuple[NDArray[np.int32], IntegerArray]:
         # The Faiss stubs overload on torch.Tensor, which is unknown without torch installed.
         return cast(
-            tuple[FloatArray, IntegerArray],
+            tuple[NDArray[np.int32], IntegerArray],
             self.index.search(vectors, k),  # pyright: ignore[reportUnknownMemberType]
         )
 
