@@ -25,7 +25,8 @@ class Index[
 
     Generic over ``VectorArrayT``, ``FaissIndexT``, and ``ValueT`` so that each
     vector family (float, binary) narrows the vectors, the wrapped Faiss index,
-    and the dtype of the search values to its own types. Build one from the parameters of a method, or load one from a file.
+    and the dtype of the search values to its own types. Build one from the
+    parameters of a method, or load one from a file.
 
     Attributes
     ----------
