@@ -86,6 +86,23 @@ def test_ivfpq_rejects_unsupported_metrics() -> None:
         _ = FloatIVFPQParameters(metric=FloatMetric.L1)
 
 
+@pytest.mark.parametrize(
+    "parameters_type", [FloatFlatParameters, FloatIVFParameters, FloatHNSWParameters]
+)
+def test_lp_exponent_is_given_exactly_for_lp(
+    parameters_type: type[
+        FloatFlatParameters | FloatIVFParameters | FloatHNSWParameters
+    ],
+) -> None:
+    with pytest.raises(ValueError, match="requires lp_exponent"):
+        _ = parameters_type(metric=FloatMetric.LP)
+    with pytest.raises(ValueError, match="only to the lp metric"):
+        _ = parameters_type(metric=FloatMetric.L2, lp_exponent=3.0)
+    for lp_exponent in (0.0, -1.0, float("inf"), float("nan")):
+        with pytest.raises(ValueError, match="lp_exponent"):
+            _ = parameters_type(metric=FloatMetric.LP, lp_exponent=lp_exponent)
+
+
 def test_runtime_types_are_checked() -> None:
     with pytest.raises(TypeError):
         _ = FloatFlatParameters(metric=cast(FloatMetric, cast(object, "l2")))

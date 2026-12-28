@@ -43,9 +43,15 @@ def create_binary_vectors(row_count: int, seed: int) -> BinaryVectorArray:
     return rng.integers(0, 256, size=(row_count, BINARY_BIT_COUNT // 8), dtype=np.uint8)
 
 
+def metric_parameters(metric: FloatMetric) -> dict[str, object | None]:
+    if metric is FloatMetric.LP:
+        return {"metric": metric, "lp_exponent": 3.0}
+    return {"metric": metric}
+
+
 def float_configs() -> list[FloatIndexMethodConfig]:
     configs = [
-        FloatIndexMethodConfig(method, {"metric": metric})
+        FloatIndexMethodConfig(method, metric_parameters(metric))
         for method in METRIC_METHODS
         for metric in FloatMetric
     ]
@@ -138,6 +144,44 @@ def test_inner_product_results_are_largest_first() -> None:
 
     assert index.is_larger_nearer
     assert np.all(np.diff(result.values) <= 0)
+
+
+@pytest.mark.parametrize("lp_exponent", [0.5, 3.0])
+@pytest.mark.parametrize(
+    "config",
+    [
+        FloatIndexMethodConfig(FloatIndexMethod.FLAT),
+        FloatIndexMethodConfig(
+            FloatIndexMethod.IVF, {"cluster_count": 4, "probe_count": 4}
+        ),
+        FloatIndexMethodConfig(FloatIndexMethod.HNSW, {"search_candidate_count": 500}),
+    ],
+    ids=config_id,
+)
+def test_lp_search_matches_the_definition(
+    config: FloatIndexMethodConfig, lp_exponent: float, tmp_path: Path
+) -> None:
+    index = FloatIndexMethodConfig(
+        config.method,
+        {**config.parameters, "metric": FloatMetric.LP, "lp_exponent": lp_exponent},
+    ).build_index(dimension=FLOAT_DIMENSION)
+    database = create_float_vectors(500, seed=0)
+    queries = create_float_vectors(QUERY_COUNT, seed=1)
+    distances = np.sum(
+        np.abs(queries[:, np.newaxis] - database[np.newaxis]) ** lp_exponent, axis=2
+    )
+    expected = np.argsort(distances, axis=1)[:, :NEIGHBOR_COUNT]
+
+    index.add(database)
+    path = str(tmp_path / "index.faiss")
+    index.save(path)
+
+    for searched in (index, FloatIndex.load(path)):
+        results = searched.search_batch(queries, k=NEIGHBOR_COUNT)
+        np.testing.assert_array_equal(results.indices, expected)
+        np.testing.assert_allclose(
+            results.values, np.take_along_axis(distances, expected, axis=1), rtol=1e-4
+        )
 
 
 def test_binary_flat_search_finds_exact_match() -> None:

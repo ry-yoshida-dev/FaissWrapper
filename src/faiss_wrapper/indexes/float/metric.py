@@ -3,6 +3,7 @@ from __future__ import annotations
 from enum import Enum
 
 import faiss
+from parameter_validator import ParameterValidator
 
 
 class FloatMetric(Enum):
@@ -20,7 +21,8 @@ class FloatMetric(Enum):
     LINF
         L-infinity (Chebyshev) distance.
     LP
-        Lp distance.
+        Lp distance without the final root, ``sum(abs(x - y) ** p)``; the index
+        parameters give ``p`` as ``lp_exponent``.
     CANBERRA
         Canberra distance.
     BRAY_CURTIS
@@ -81,3 +83,32 @@ class FloatMetric(Enum):
                 return True
             case _:
                 return False
+
+    def validate_lp_exponent(self, lp_exponent: float | None) -> None:
+        """
+        Check that an exponent is given exactly when the metric needs one.
+
+        Parameters
+        ----------
+        lp_exponent : float | None
+            The exponent ``p`` of ``LP``; None for every other metric.
+
+        Raises
+        ------
+        TypeError
+            If ``lp_exponent`` is not a real number.
+        ValueError
+            If ``lp_exponent`` is missing for ``LP``, given for another metric,
+            not finite, or not positive.
+        """
+        if self is not FloatMetric.LP:
+            if lp_exponent is not None:
+                raise ValueError(
+                    f"lp_exponent applies only to the lp metric. Got the {self.value} metric."
+                )
+            return
+        if lp_exponent is None:
+            raise ValueError("The lp metric requires lp_exponent.")
+        ParameterValidator.require_finite_numbers(lp_exponent=lp_exponent)
+        if lp_exponent <= 0:
+            raise ValueError(f"lp_exponent must be greater than 0. Got {lp_exponent}.")

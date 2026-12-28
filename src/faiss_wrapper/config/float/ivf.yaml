@@ -3,3 +3,4 @@ parameters:
   metric: l2
   cluster_count: 100
   probe_count: 1
+  lp_exponent: null
