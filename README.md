@@ -20,7 +20,7 @@ FaissWrapper provides a typed interface for [FAISS](https://github.com/facebookr
 ## Installation
 
 ```bash
-pip install faiss-wrapper --extra-index-url https://ry-yoshida-dev.github.io/python-index/simple/
+uv pip install faiss-wrapper --extra-index-url https://ry-yoshida-dev.github.io/python-index/simple/
 ```
 
 ## Usage
