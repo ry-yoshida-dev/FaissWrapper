@@ -1,3 +1,4 @@
 method: Flat
 parameters:
   metric: l2
+  lp_exponent: null

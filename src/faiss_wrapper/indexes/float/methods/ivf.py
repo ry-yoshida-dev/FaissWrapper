@@ -26,11 +26,15 @@ class FloatIVFParameters(FloatIndexParameters, method=FloatIndexMethod.IVF):
     probe_count : int
         Number of clusters visited per query (Faiss ``nprobe``); more is
         more accurate and slower.
+    lp_exponent : float | None
+        The exponent ``p`` of the ``LP`` metric, which requires it; None for
+        every other metric.
     """
 
     metric: FloatMetric = FloatMetric.L2
     cluster_count: int = 100
     probe_count: int = 1
+    lp_exponent: float | None = None
 
     def __post_init__(self) -> None:
         ParameterValidator.require_instances(FloatMetric, metric=self.metric)
@@ -41,6 +45,7 @@ class FloatIVFParameters(FloatIndexParameters, method=FloatIndexMethod.IVF):
             raise ValueError("cluster_count must be greater than 0.")
         if self.probe_count <= 0:
             raise ValueError("probe_count must be greater than 0.")
+        self.metric.validate_lp_exponent(self.lp_exponent)
 
     @override
     def _build_faiss_index(self, dimension: int) -> faiss.Index:
@@ -48,5 +53,8 @@ class FloatIVFParameters(FloatIndexParameters, method=FloatIndexMethod.IVF):
         index = faiss.IndexIVFFlat(
             quantizer, dimension, self.cluster_count, self.metric.faiss_metric
         )
+        if self.lp_exponent is not None:
+            quantizer.metric_arg = self.lp_exponent
+            index.metric_arg = self.lp_exponent
         index.nprobe = self.probe_count
         return index

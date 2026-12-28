@@ -6,10 +6,10 @@ FaissWrapper provides a typed interface for [FAISS](https://github.com/facebookr
 
 | Family | Method | Metrics | Description |
 | ------ | ------ | ------- | ----------- |
-| Float | `Flat` | Every `FloatMetric` | Exact (brute-force) search. |
-| Float | `IVF` | Every `FloatMetric` | Inverted file over clusters; trained on the first vectors added. |
+| Float | `Flat` | Every `FloatMetric`; `lp` requires `lp_exponent` | Exact (brute-force) search. |
+| Float | `IVF` | Every `FloatMetric`; `lp` requires `lp_exponent` | Inverted file over clusters; trained on the first vectors added. |
 | Float | `IVFPQ` | `l2`, `inner_product` | Inverted file with product quantization; trained on the first vectors added. |
-| Float | `HNSW` | Every `FloatMetric` | Hierarchical navigable small world graph. |
+| Float | `HNSW` | Every `FloatMetric`; `lp` requires `lp_exponent` | Hierarchical navigable small world graph. |
 | Float | `LSH` | Hamming of the hashes | Locality-sensitive hashing. |
 | Binary | `Flat` | Hamming | Exact (brute-force) search. |
 | Binary | `IVF` | Hamming | Inverted file over clusters; trained on the first vectors added. |
