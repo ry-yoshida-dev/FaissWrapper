@@ -6,23 +6,27 @@ from pathlib import Path
 from typing import cast
 
 import faiss
-from array_type import FloatArray, IntegerArray
+from array_type import IntegerArray
+from numpy.typing import NDArray
 from parameter_validator import ParameterValidator
 
 from ..result import BatchSearchResult, SearchResult
-from ..types import VectorArray
+from ..types import ValueDType, VectorArray
 
 
 @dataclass
-class Index[VectorArrayT: VectorArray, FaissIndexT: faiss.Index | faiss.IndexBinary](
-    ABC
-):
+class Index[
+    VectorArrayT: VectorArray,
+    FaissIndexT: faiss.Index | faiss.IndexBinary,
+    ValueT: ValueDType,
+](ABC):
     """
     A built Faiss index with typed add, search, and save.
 
-    Generic over ``VectorArrayT`` and ``FaissIndexT`` so that each vector family
-    (float, binary) narrows the vectors and the wrapped Faiss index to its own
-    types. Build one from the parameters of a method, or load one from a file.
+    Generic over ``VectorArrayT``, ``FaissIndexT``, and ``ValueT`` so that each
+    vector family (float, binary) narrows the vectors, the wrapped Faiss index,
+    and the dtype of the search values to its own types. Build one from the
+    parameters of a method, or load one from a file.
 
     Attributes
     ----------
@@ -109,7 +113,7 @@ class Index[VectorArrayT: VectorArray, FaissIndexT: faiss.Index | faiss.IndexBin
     @abstractmethod
     def _search_index(
         self, vectors: VectorArrayT, k: int
-    ) -> tuple[FloatArray, IntegerArray]:
+    ) -> tuple[NDArray[ValueT], IntegerArray]:
         """
         Query the Faiss index with a batch of vectors.
 
@@ -122,7 +126,7 @@ class Index[VectorArrayT: VectorArray, FaissIndexT: faiss.Index | faiss.IndexBin
 
         Returns
         -------
-        tuple[FloatArray, IntegerArray]
+        tuple[NDArray[ValueT], IntegerArray]
             Faiss's values and indices, each with shape ``(n_queries, k)``.
         """
 
@@ -157,7 +161,9 @@ class Index[VectorArrayT: VectorArray, FaissIndexT: faiss.Index | faiss.IndexBin
         self._validate_vectors(vectors, name="vectors", ndim=2, hint="")
         self._add_to_index(vectors)
 
-    def search_batch(self, vectors: VectorArrayT, k: int = 10) -> BatchSearchResult:
+    def search_batch(
+        self, vectors: VectorArrayT, k: int = 10
+    ) -> BatchSearchResult[ValueT]:
         """
         Search the index for the nearest neighbors of a batch of query vectors.
 
@@ -171,7 +177,7 @@ class Index[VectorArrayT: VectorArray, FaissIndexT: faiss.Index | faiss.IndexBin
 
         Returns
         -------
-        BatchSearchResult
+        BatchSearchResult[ValueT]
             Nearest neighbors of each query, shape ``(n_queries, k)``.
 
         Raises
@@ -194,7 +200,7 @@ class Index[VectorArrayT: VectorArray, FaissIndexT: faiss.Index | faiss.IndexBin
             values=values, indices=indices, is_larger_nearer=self.is_larger_nearer
         )
 
-    def search_single(self, vector: VectorArrayT, k: int = 10) -> SearchResult:
+    def search_single(self, vector: VectorArrayT, k: int = 10) -> SearchResult[ValueT]:
         """
         Search the index for the nearest neighbors of a single query vector.
 
@@ -207,7 +213,7 @@ class Index[VectorArrayT: VectorArray, FaissIndexT: faiss.Index | faiss.IndexBin
 
         Returns
         -------
-        SearchResult
+        SearchResult[ValueT]
             Nearest neighbors of the query, shape ``(k,)``.
 
         Raises
